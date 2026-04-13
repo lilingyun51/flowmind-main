@@ -47,7 +47,7 @@ public class GlobalFlowableEventListener implements FlowableEventListener {
             messageData.put("assignee", task.getAssignee()); // 任务办理人
             messageData.put("processInstanceId", task.getProcessInstanceId());
             messageData.put("createTime", task.getCreateTime());
-c
+
             // 将对象转为 JSON 字符串发送到 Kafka
             String messageJson = JSON.toJSONString(messageData);
             kafkaTemplate.send(FLOW_TOPIC, messageJson);

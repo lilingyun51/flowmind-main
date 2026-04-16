@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # 基础数据库
+  db:
+    image: mysql:8.0
+    container_name: ry-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=flowmind_cloud
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
+  # 权限认证 Redis
+  redis:
+    image: redis:5.0.14
+    container_name: ry-redis
+    ports:
+      - "6379:6379"
+
+  # 注册中心与配置中心
+  nacos:
+    image: nacos/nacos-server:v2.5.1
+    container_name: ry-nacos
+    depends_on:
+      - db
+    environment:
+      - MODE=standalone
+      - SPRING_DATASOURCE_PLATFORM=mysql
+      - MYSQL_SERVICE_HOST=db
+      - MYSQL_SERVICE_DB_NAME=nacos_config
+      - MYSQL_SERVICE_USER=root
+      - MYSQL_SERVICE_PASSWORD=password
+    ports:
+      - "8848:8848"
+      - "9848:9848" # gRPC 端口，SB3 必须
+      - "9849:9849"
+
+  # 消息队列 Kafka (含 Zookeeper)
+  zookeeper:
+    image: bitnami/zookeeper:3.9
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+
+  kafka:
+    image: bitnami/kafka:3.6.1
+    container_name: ry-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+
+  # 流量控制
+  sentinel:
+    image: bladex/sentinel-dashboard:1.8.8
+    container_name: ry-sentinel
+    ports:
+      - "8858:8858"
+
+  # 工作流引擎 UI (可选)
+  flowable:
+    image: flowable/flowable-ui:7.0.0
+    container_name: ry-flowable
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/ry-cloud?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=GMT%2B8
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=password

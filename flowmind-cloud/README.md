@@ -190,3 +190,29 @@ com.flowmind
 FlowMind采用前后端分离架构：
 - 前端项目：[FlowMind-UI](https://github.com/Moonlight168/flowmind) - 基于Vue3 + Element Plus + Vite
 - 后端项目：[FlowMind-Cloud](https://github.com/Moonlight168/flowmind) - 基于Spring Boot 3 + Spring Cloud Alibaba
+
+
+
+# 开发环境初始化
+
+1. **安装软件**：安装 Docker Desktop。
+
+2. **配置映射**：修改 `hosts` 文件。
+
+   127.0.0.1  ry-mysql
+
+   127.0.0.1  ry-redis
+
+   127.0.0.1  ry-nacos
+
+   127.0.0.1  ry-kafka
+
+3. **一键启动**：进入 `docker` 目录，执行 `docker-compose up -d`。
+
+4. **初始化说明**： MySQL 会自动执行 `init` 脚本，第一次启动可能需要等待 30 秒。
+
+5. 检查日志：
+
+   docker logs -f ry-mysql
+
+6. 如果之前运行过 docker-compose up，请务必删除本地生成的 docker/mysql/data 文件夹。Docker 只会在 data 目录为空时（即第一次启动时）执行 init 脚本。

@@ -47,7 +47,8 @@ nbdist/
 
 
 ########################################################################
-# 自定义
-bin/
-docker/
-logs/
+
+# Docker 自动生成的本地数据，严禁提交
+**/docker/mysql/data/
+**/docker/nacos/data/
+**/docker/nacos/logs/

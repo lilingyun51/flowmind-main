@@ -13,6 +13,8 @@
 
  Date: 16/04/2026 16:30:48
 */
+CREATE DATABASE IF NOT EXISTS `flowmind_cloud` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `flowmind_cloud`;
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;

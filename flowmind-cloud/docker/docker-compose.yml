@@ -8,7 +8,7 @@ services:
     ports:
       - "3306:3306"
     environment:
-      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_ROOT_PASSWORD=password
       - MYSQL_DATABASE=flowmind_cloud
     volumes:
       - ./mysql/data:/var/lib/mysql
@@ -35,7 +35,7 @@ services:
       - MYSQL_SERVICE_HOST=db
       - MYSQL_SERVICE_DB_NAME=flowmind_config # 请确保你的SQL脚本创建的数据库名是这个
       - MYSQL_SERVICE_USER=root
-      - MYSQL_SERVICE_PASSWORD=123456
+      - MYSQL_SERVICE_PASSWORD=password
       # 【修正1】解决 MySQL 8.0 公钥检索不允许的问题
       - MYSQL_SERVICE_DB_PARAM=characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useUnicode=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     ports:

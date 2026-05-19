@@ -34,7 +34,7 @@
 
       <div class="mt-auto flex flex-col gap-3 items-center">
 
-        <el-tooltip v-if="isAdmin" content="切换至管理后台" placement="right">
+        <el-tooltip v-if="checkRole(['admin', 'DigitProj-admin', 'DigitProj-ConsUnit','DigitProj-Expert'])" content="切换至管理后台" placement="right">
           <div
               @click="goToAdmin"
               class="w-10 h-10 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-green-600 cursor-pointer transition-all"
@@ -88,6 +88,7 @@ import usePermissionStore from '@/store/modules/permission'
 import {isHttp} from '@/utils/validate'
 import {Grid, Finished, Monitor, User, SwitchButton} from '@element-plus/icons-vue'
 import {getTaskCounts} from '@/api/workflow/work/process'
+import { checkRole } from '@/utils/permission'
 
 const route = useRoute()
 const router = useRouter()

@@ -213,6 +213,20 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- 审批模块 -->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-modules-approval</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
+            <!-- 审批业务模块 -->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-approval</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 

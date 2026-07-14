@@ -15,7 +15,6 @@
         <module>ruoyi-file</module>
         <module>ruoyi-flowable</module>
         <module>ruoyi-approval</module>
-        <module>ruoyi-approval</module>
     </modules>
 
     <artifactId>ruoyi-modules</artifactId>

@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:flowable="http://flowable.org/bpmn"
+  id="diagram_approval_project_init"
+  targetNamespace="http://flowable.org/bpmn">
+
+  <bpmn2:process id="approval_project_init" name="项目立项审批流程" isExecutable="true">
+    <bpmn2:documentation>建设单位申报、专家评审、厅主管决策的项目立项审批流程。</bpmn2:documentation>
+
+    <bpmn2:startEvent id="start_event" name="开始">
+      <bpmn2:outgoing>flow_start_to_submit</bpmn2:outgoing>
+    </bpmn2:startEvent>
+
+    <bpmn2:userTask id="submit_application" name="建设单位提交申报" flowable:assignee="${initiator}">
+      <bpmn2:incoming>flow_start_to_submit</bpmn2:incoming>
+      <bpmn2:outgoing>flow_submit_to_accept</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="management_accept" name="厅主管受理申报" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_submit_to_accept</bpmn2:incoming>
+      <bpmn2:incoming>flow_supplement_to_accept</bpmn2:incoming>
+      <bpmn2:outgoing>flow_accept_to_accept_gateway</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:exclusiveGateway id="accept_gateway" name="是否退回">
+      <bpmn2:incoming>flow_accept_to_accept_gateway</bpmn2:incoming>
+      <bpmn2:outgoing>flow_accept_return</bpmn2:outgoing>
+      <bpmn2:outgoing>flow_accept_pass</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+
+    <bpmn2:userTask id="construction_supplement" name="建设单位补正材料" flowable:assignee="${initiator}">
+      <bpmn2:incoming>flow_accept_return</bpmn2:incoming>
+      <bpmn2:outgoing>flow_supplement_to_accept</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="start_feasibility_review" name="厅主管发起可研评审" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_accept_pass</bpmn2:incoming>
+      <bpmn2:incoming>flow_revise_feasibility_to_start</bpmn2:incoming>
+      <bpmn2:outgoing>flow_start_feasibility_to_expert</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="expert_feasibility_review" name="专家可研评审" flowable:assignee="${expertUserId}">
+      <bpmn2:incoming>flow_start_feasibility_to_expert</bpmn2:incoming>
+      <bpmn2:outgoing>flow_expert_feasibility_to_summary</bpmn2:outgoing>
+      <bpmn2:multiInstanceLoopCharacteristics isSequential="false" flowable:collection="${expertUserIds}" flowable:elementVariable="expertUserId" />
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="summary_feasibility" name="厅主管汇总可研意见" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_expert_feasibility_to_summary</bpmn2:incoming>
+      <bpmn2:outgoing>flow_summary_feasibility_to_gateway</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:exclusiveGateway id="feasibility_gateway" name="可研是否通过">
+      <bpmn2:incoming>flow_summary_feasibility_to_gateway</bpmn2:incoming>
+      <bpmn2:outgoing>flow_feasibility_return</bpmn2:outgoing>
+      <bpmn2:outgoing>flow_feasibility_pass</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+
+    <bpmn2:userTask id="revise_feasibility" name="建设单位修改可研材料" flowable:assignee="${initiator}">
+      <bpmn2:incoming>flow_feasibility_return</bpmn2:incoming>
+      <bpmn2:outgoing>flow_revise_feasibility_to_start</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="start_design_review" name="厅主管发起初设评审" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_feasibility_pass</bpmn2:incoming>
+      <bpmn2:incoming>flow_revise_design_to_start</bpmn2:incoming>
+      <bpmn2:outgoing>flow_start_design_to_expert</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="expert_design_review" name="专家初设评审" flowable:assignee="${expertUserId}">
+      <bpmn2:incoming>flow_start_design_to_expert</bpmn2:incoming>
+      <bpmn2:outgoing>flow_expert_design_to_summary</bpmn2:outgoing>
+      <bpmn2:multiInstanceLoopCharacteristics isSequential="false" flowable:collection="${expertUserIds}" flowable:elementVariable="expertUserId" />
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="summary_design" name="厅主管汇总初设意见" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_expert_design_to_summary</bpmn2:incoming>
+      <bpmn2:outgoing>flow_summary_design_to_gateway</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:exclusiveGateway id="design_gateway" name="初设是否通过">
+      <bpmn2:incoming>flow_summary_design_to_gateway</bpmn2:incoming>
+      <bpmn2:outgoing>flow_design_return</bpmn2:outgoing>
+      <bpmn2:outgoing>flow_design_pass</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+
+    <bpmn2:userTask id="revise_design" name="建设单位修改初设材料" flowable:assignee="${initiator}">
+      <bpmn2:incoming>flow_design_return</bpmn2:incoming>
+      <bpmn2:outgoing>flow_revise_design_to_start</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:userTask id="final_decision" name="厅主管最终决策" flowable:candidateGroups="ROLE100">
+      <bpmn2:incoming>flow_design_pass</bpmn2:incoming>
+      <bpmn2:outgoing>flow_decision_to_gateway</bpmn2:outgoing>
+    </bpmn2:userTask>
+
+    <bpmn2:exclusiveGateway id="decision_gateway" name="决策结果">
+      <bpmn2:incoming>flow_decision_to_gateway</bpmn2:incoming>
+      <bpmn2:outgoing>flow_decision_approve</bpmn2:outgoing>
+      <bpmn2:outgoing>flow_decision_suspend</bpmn2:outgoing>
+      <bpmn2:outgoing>flow_decision_terminate</bpmn2:outgoing>
+    </bpmn2:exclusiveGateway>
+
+    <bpmn2:endEvent id="approved_end" name="立项结束">
+      <bpmn2:incoming>flow_decision_approve</bpmn2:incoming>
+    </bpmn2:endEvent>
+
+    <bpmn2:endEvent id="suspended_end" name="暂停结束">
+      <bpmn2:incoming>flow_decision_suspend</bpmn2:incoming>
+    </bpmn2:endEvent>
+
+    <bpmn2:endEvent id="terminated_end" name="终止结束">
+      <bpmn2:incoming>flow_decision_terminate</bpmn2:incoming>
+    </bpmn2:endEvent>
+
+    <bpmn2:sequenceFlow id="flow_start_to_submit" sourceRef="start_event" targetRef="submit_application" />
+    <bpmn2:sequenceFlow id="flow_submit_to_accept" sourceRef="submit_application" targetRef="management_accept" />
+    <bpmn2:sequenceFlow id="flow_accept_to_accept_gateway" sourceRef="management_accept" targetRef="accept_gateway" />
+
+    <bpmn2:sequenceFlow id="flow_accept_return" name="退回" sourceRef="accept_gateway" targetRef="construction_supplement">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${acceptResult == 'RETURN'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_accept_pass" name="通过" sourceRef="accept_gateway" targetRef="start_feasibility_review">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${acceptResult == 'PASS'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_supplement_to_accept" sourceRef="construction_supplement" targetRef="management_accept" />
+
+    <bpmn2:sequenceFlow id="flow_start_feasibility_to_expert" sourceRef="start_feasibility_review" targetRef="expert_feasibility_review" />
+    <bpmn2:sequenceFlow id="flow_expert_feasibility_to_summary" sourceRef="expert_feasibility_review" targetRef="summary_feasibility" />
+    <bpmn2:sequenceFlow id="flow_summary_feasibility_to_gateway" sourceRef="summary_feasibility" targetRef="feasibility_gateway" />
+
+    <bpmn2:sequenceFlow id="flow_feasibility_return" name="退回" sourceRef="feasibility_gateway" targetRef="revise_feasibility">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${feasibilityResult == 'RETURN'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_feasibility_pass" name="通过" sourceRef="feasibility_gateway" targetRef="start_design_review">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${feasibilityResult == 'PASS'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_revise_feasibility_to_start" sourceRef="revise_feasibility" targetRef="start_feasibility_review" />
+
+    <bpmn2:sequenceFlow id="flow_start_design_to_expert" sourceRef="start_design_review" targetRef="expert_design_review" />
+    <bpmn2:sequenceFlow id="flow_expert_design_to_summary" sourceRef="expert_design_review" targetRef="summary_design" />
+    <bpmn2:sequenceFlow id="flow_summary_design_to_gateway" sourceRef="summary_design" targetRef="design_gateway" />
+
+    <bpmn2:sequenceFlow id="flow_design_return" name="退回" sourceRef="design_gateway" targetRef="revise_design">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${designResult == 'RETURN'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_design_pass" name="通过" sourceRef="design_gateway" targetRef="final_decision">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${designResult == 'PASS'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_revise_design_to_start" sourceRef="revise_design" targetRef="start_design_review" />
+
+    <bpmn2:sequenceFlow id="flow_decision_to_gateway" sourceRef="final_decision" targetRef="decision_gateway" />
+    <bpmn2:sequenceFlow id="flow_decision_approve" name="立项" sourceRef="decision_gateway" targetRef="approved_end">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${decision == 'APPROVE'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_decision_suspend" name="暂停" sourceRef="decision_gateway" targetRef="suspended_end">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${decision == 'SUSPEND'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_decision_terminate" name="终止" sourceRef="decision_gateway" targetRef="terminated_end">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression"><![CDATA[${decision == 'TERMINATE'}]]></bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+  </bpmn2:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_approval_project_init">
+    <bpmndi:BPMNPlane id="BPMNPlane_approval_project_init" bpmnElement="approval_project_init">
+      <bpmndi:BPMNShape id="start_event_di" bpmnElement="start_event">
+        <dc:Bounds x="120" y="205" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="submit_application_di" bpmnElement="submit_application">
+        <dc:Bounds x="210" y="183" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="management_accept_di" bpmnElement="management_accept">
+        <dc:Bounds x="420" y="183" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="accept_gateway_di" bpmnElement="accept_gateway" isMarkerVisible="true">
+        <dc:Bounds x="630" y="198" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="construction_supplement_di" bpmnElement="construction_supplement">
+        <dc:Bounds x="580" y="330" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_feasibility_review_di" bpmnElement="start_feasibility_review">
+        <dc:Bounds x="750" y="183" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="expert_feasibility_review_di" bpmnElement="expert_feasibility_review">
+        <dc:Bounds x="970" y="183" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="summary_feasibility_di" bpmnElement="summary_feasibility">
+        <dc:Bounds x="1180" y="183" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="feasibility_gateway_di" bpmnElement="feasibility_gateway" isMarkerVisible="true">
+        <dc:Bounds x="1410" y="198" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="revise_feasibility_di" bpmnElement="revise_feasibility">
+        <dc:Bounds x="1360" y="330" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_design_review_di" bpmnElement="start_design_review">
+        <dc:Bounds x="1530" y="183" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="expert_design_review_di" bpmnElement="expert_design_review">
+        <dc:Bounds x="1750" y="183" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="summary_design_di" bpmnElement="summary_design">
+        <dc:Bounds x="1960" y="183" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="design_gateway_di" bpmnElement="design_gateway" isMarkerVisible="true">
+        <dc:Bounds x="2190" y="198" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="revise_design_di" bpmnElement="revise_design">
+        <dc:Bounds x="2140" y="330" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="final_decision_di" bpmnElement="final_decision">
+        <dc:Bounds x="2310" y="183" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision_gateway_di" bpmnElement="decision_gateway" isMarkerVisible="true">
+        <dc:Bounds x="2520" y="198" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="approved_end_di" bpmnElement="approved_end">
+        <dc:Bounds x="2650" y="120" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="suspended_end_di" bpmnElement="suspended_end">
+        <dc:Bounds x="2650" y="205" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="terminated_end_di" bpmnElement="terminated_end">
+        <dc:Bounds x="2650" y="290" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="flow_start_to_submit_di" bpmnElement="flow_start_to_submit">
+        <di:waypoint x="156" y="223" /><di:waypoint x="210" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_submit_to_accept_di" bpmnElement="flow_submit_to_accept">
+        <di:waypoint x="360" y="223" /><di:waypoint x="420" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_accept_to_accept_gateway_di" bpmnElement="flow_accept_to_accept_gateway">
+        <di:waypoint x="570" y="223" /><di:waypoint x="630" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_accept_return_di" bpmnElement="flow_accept_return">
+        <di:waypoint x="655" y="248" /><di:waypoint x="655" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_supplement_to_accept_di" bpmnElement="flow_supplement_to_accept">
+        <di:waypoint x="580" y="370" /><di:waypoint x="495" y="370" /><di:waypoint x="495" y="263" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_accept_pass_di" bpmnElement="flow_accept_pass">
+        <di:waypoint x="680" y="223" /><di:waypoint x="750" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_start_feasibility_to_expert_di" bpmnElement="flow_start_feasibility_to_expert">
+        <di:waypoint x="910" y="223" /><di:waypoint x="970" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_expert_feasibility_to_summary_di" bpmnElement="flow_expert_feasibility_to_summary">
+        <di:waypoint x="1120" y="223" /><di:waypoint x="1180" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_summary_feasibility_to_gateway_di" bpmnElement="flow_summary_feasibility_to_gateway">
+        <di:waypoint x="1340" y="223" /><di:waypoint x="1410" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_feasibility_return_di" bpmnElement="flow_feasibility_return">
+        <di:waypoint x="1435" y="248" /><di:waypoint x="1435" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_revise_feasibility_to_start_di" bpmnElement="flow_revise_feasibility_to_start">
+        <di:waypoint x="1360" y="370" /><di:waypoint x="830" y="370" /><di:waypoint x="830" y="263" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_feasibility_pass_di" bpmnElement="flow_feasibility_pass">
+        <di:waypoint x="1460" y="223" /><di:waypoint x="1530" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_start_design_to_expert_di" bpmnElement="flow_start_design_to_expert">
+        <di:waypoint x="1690" y="223" /><di:waypoint x="1750" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_expert_design_to_summary_di" bpmnElement="flow_expert_design_to_summary">
+        <di:waypoint x="1900" y="223" /><di:waypoint x="1960" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_summary_design_to_gateway_di" bpmnElement="flow_summary_design_to_gateway">
+        <di:waypoint x="2120" y="223" /><di:waypoint x="2190" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_design_return_di" bpmnElement="flow_design_return">
+        <di:waypoint x="2215" y="248" /><di:waypoint x="2215" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_revise_design_to_start_di" bpmnElement="flow_revise_design_to_start">
+        <di:waypoint x="2140" y="370" /><di:waypoint x="1610" y="370" /><di:waypoint x="1610" y="263" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_design_pass_di" bpmnElement="flow_design_pass">
+        <di:waypoint x="2240" y="223" /><di:waypoint x="2310" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_to_gateway_di" bpmnElement="flow_decision_to_gateway">
+        <di:waypoint x="2460" y="223" /><di:waypoint x="2520" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_approve_di" bpmnElement="flow_decision_approve">
+        <di:waypoint x="2545" y="198" /><di:waypoint x="2545" y="138" /><di:waypoint x="2650" y="138" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_suspend_di" bpmnElement="flow_decision_suspend">
+        <di:waypoint x="2570" y="223" /><di:waypoint x="2650" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_terminate_di" bpmnElement="flow_decision_terminate">
+        <di:waypoint x="2545" y="248" /><di:waypoint x="2545" y="308" /><di:waypoint x="2650" y="308" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn2:definitions>

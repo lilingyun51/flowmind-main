@@ -90,7 +90,7 @@
     <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px" append-to-body>
       <el-form ref="modelFormRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="模型标识" prop="modelKey">
-          <el-input v-model="form.modelKey" clearable disabled placeholder="请输入模型标识" />
+          <el-input v-model="form.modelKey" clearable :disabled="form.modelId !== undefined" placeholder="请输入模型标识" />
         </el-form-item>
         <el-form-item label="模型名称" prop="modelName">
           <el-input v-model="form.modelName" clearable :disabled="form.modelId !== undefined" placeholder="请输入模型名称" />
@@ -281,7 +281,8 @@ const handleSelectionChange = (selection) => {
   multiple.value = !selection.length;
 }
 /** 新增按钮操作 */
-const handleAdd = () => {
+const handleAdd = async () => {
+  await getCategoryList();
   dialog.visible = true;
   dialog.title = "添加模型";
   nextTick(() => {

@@ -93,7 +93,7 @@ public interface IWfProcessService {
      * @param procDefKey 流程定义Key
      * @param variables 扩展参数
      */
-    void startProcessByDefKey(String procDefKey, Map<String, Object> variables);
+    String startProcessByDefKey(String procDefKey, Map<String, Object> variables);
 
     /**
      * 删除流程实例

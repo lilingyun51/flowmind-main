@@ -80,6 +80,19 @@ export const constantRoutes = [
             }
         ]
     },
+    {
+        path: '/approval/expert/reviewtodo',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: 'detail/:taskId([\\w|\\-]+)',
+                component: () => import('@/views/approval/expert/reviewtodo/detail.vue'),
+                name: 'ApprovalExpertReviewTodoDetail',
+                meta: { title: '评审任务详情', activeMenu: '/approval/expert/reviewtodo' }
+            }
+        ]
+    },
 ]
 
 // 404路由，放在最后以确保其他路由优先匹配

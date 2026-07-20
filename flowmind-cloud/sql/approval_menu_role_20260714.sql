@@ -68,11 +68,11 @@ WHERE `role_key` = 'DigitProj-Expert';
 
 -- Backfill menu tree and dynamic route component paths.
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2397, '交通信息化项目管理', 0, 0, '/traffic-project', '', '', 'TrafficProject', 1, 0, 'M', '0', '0', '', 'tree-table', 'admin', NOW(), '', NULL, ''
+SELECT 2397, '交通信息化项目管理', 0, 0, 'traffic-project', '', '', 'TrafficProject', 1, 0, 'M', '0', '0', '', 'tree-table', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2397);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2398, '项目立项管理', 2397, 1, '/approval', '', '', 'Approval', 1, 0, 'M', '0', '0', '', 'form', 'admin', NOW(), '', NULL, ''
+SELECT 2398, '项目立项管理', 2397, 1, 'approval', '', '', 'Approval', 1, 0, 'M', '0', '0', '', 'form', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2398);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
@@ -108,20 +108,28 @@ SELECT 2406, '资料中心', 2398, 8, '/approval/document', 'approval/document/i
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2406);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2407, '评审待办', 2398, 9, '/approval/reviewtodo', 'approval/reviewtodo/index', '', 'ApprovalReviewTodo', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewtodo:list,view', 'check', 'admin', NOW(), '', NULL, ''
+SELECT 2407, '评审待办', 2398, 9, 'expert/reviewtodo', 'approval/expert/reviewtodo/index', '', 'ApprovalExpertReviewTodo', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewtodo:list', 'check', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2407);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2408, '评审工具箱', 2398, 10, '/approval/reviewtool', 'approval/reviewtool/index', '', 'ApprovalReviewTool', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewtool:list,submit', 'tool', 'admin', NOW(), '', NULL, ''
+SELECT 2408, '评审工具箱', 2398, 10, 'expert/reviewtool', 'approval/expert/reviewtool/index', '', 'ApprovalExpertReviewTool', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewtool:list', 'tool', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2408);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2409, '历史办理', 2398, 11, '/approval/reviewhistory', 'approval/reviewhistory/index', '', 'ApprovalReviewHistory', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewhistory:list,view', 'history', 'admin', NOW(), '', NULL, ''
+SELECT 2409, '历史办理', 2398, 11, 'expert/reviewhistory', 'approval/expert/reviewtodo/index', '', 'ApprovalExpertReviewHistory', 1, 0, 'C', '0', '0', 'DigitProj-Expert:reviewhistory:list,view', 'history', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2409);
 
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+SELECT 2410, '评审待办查看', 2407, 1, '#', '', '', '', 1, 0, 'F', '0', '0', 'DigitProj-Expert:reviewtodo:view', '#', 'admin', NOW(), '', NULL, ''
+WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2410);
+
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+SELECT 2411, '评审工具箱提交', 2408, 1, '#', '', '', '', 1, 0, 'F', '0', '0', 'DigitProj-Expert:reviewtool:submit', '#', 'admin', NOW(), '', NULL, ''
+WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2411);
+
 -- Normalize menu records when they already exist.
-UPDATE `sys_menu` SET `menu_name` = '交通信息化项目管理', `parent_id` = 0, `order_num` = 0, `path` = '/traffic-project', `component` = '', `route_name` = 'TrafficProject', `menu_type` = 'M', `visible` = '0', `status` = '0', `perms` = '', `icon` = 'tree-table', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2397;
-UPDATE `sys_menu` SET `menu_name` = '项目立项管理', `parent_id` = 2397, `order_num` = 1, `path` = '/approval', `component` = '', `route_name` = 'Approval', `menu_type` = 'M', `visible` = '0', `status` = '0', `perms` = '', `icon` = 'form', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2398;
+UPDATE `sys_menu` SET `menu_name` = '交通信息化项目管理', `parent_id` = 0, `order_num` = 0, `path` = 'traffic-project', `component` = '', `route_name` = 'TrafficProject', `menu_type` = 'M', `visible` = '0', `status` = '0', `perms` = '', `icon` = 'tree-table', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2397;
+UPDATE `sys_menu` SET `menu_name` = '项目立项管理', `parent_id` = 2397, `order_num` = 1, `path` = 'approval', `component` = '', `route_name` = 'Approval', `menu_type` = 'M', `visible` = '0', `status` = '0', `perms` = '', `icon` = 'form', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2398;
 UPDATE `sys_menu` SET `menu_name` = '项目综合看板', `parent_id` = 2398, `order_num` = 1, `path` = '/approval/board', `component` = 'approval/board/index', `route_name` = 'ApprovalBoard', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:board:list', `icon` = 'dashboard', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2399;
 UPDATE `sys_menu` SET `menu_name` = '我的待办', `parent_id` = 2398, `order_num` = 2, `path` = '/approval/todo', `component` = 'approval/todo/index', `route_name` = 'ApprovalTodo', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:todo:list', `icon` = 'message', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2400;
 UPDATE `sys_menu` SET `menu_name` = '模板配置', `parent_id` = 2398, `order_num` = 3, `path` = '/approval/template', `component` = 'approval/template/index', `route_name` = 'ApprovalTemplate', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:template:list,add,edit,delete,export', `icon` = 'edit', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2401;
@@ -130,9 +138,11 @@ UPDATE `sys_menu` SET `menu_name` = '我的项目库', `parent_id` = 2398, `orde
 UPDATE `sys_menu` SET `menu_name` = '项目申报', `parent_id` = 2398, `order_num` = 6, `path` = '/approval/apply', `component` = 'approval/apply/index', `route_name` = 'ApprovalApply', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-ConsUnit:apply:list,add,edit,submit', `icon` = 'add', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2404;
 UPDATE `sys_menu` SET `menu_name` = '我的提醒', `parent_id` = 2398, `order_num` = 7, `path` = '/approval/notice', `component` = 'approval/notice/index', `route_name` = 'ApprovalNotice', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-ConsUnit:notice:list,read', `icon` = 'bell', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2405;
 UPDATE `sys_menu` SET `menu_name` = '资料中心', `parent_id` = 2398, `order_num` = 8, `path` = '/approval/document', `component` = 'approval/document/index', `route_name` = 'ApprovalDocument', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-ConsUnit:document:list,upload,download,delete', `icon` = 'folder', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2406;
-UPDATE `sys_menu` SET `menu_name` = '评审待办', `parent_id` = 2398, `order_num` = 9, `path` = '/approval/reviewtodo', `component` = 'approval/reviewtodo/index', `route_name` = 'ApprovalReviewTodo', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtodo:list,view', `icon` = 'check', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2407;
-UPDATE `sys_menu` SET `menu_name` = '评审工具箱', `parent_id` = 2398, `order_num` = 10, `path` = '/approval/reviewtool', `component` = 'approval/reviewtool/index', `route_name` = 'ApprovalReviewTool', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtool:list,submit', `icon` = 'tool', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2408;
-UPDATE `sys_menu` SET `menu_name` = '历史办理', `parent_id` = 2398, `order_num` = 11, `path` = '/approval/reviewhistory', `component` = 'approval/reviewhistory/index', `route_name` = 'ApprovalReviewHistory', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewhistory:list,view', `icon` = 'history', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2409;
+UPDATE `sys_menu` SET `menu_name` = '评审待办', `parent_id` = 2398, `order_num` = 9, `path` = 'expert/reviewtodo', `component` = 'approval/expert/reviewtodo/index', `route_name` = 'ApprovalExpertReviewTodo', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtodo:list', `icon` = 'check', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2407;
+UPDATE `sys_menu` SET `menu_name` = '评审工具箱', `parent_id` = 2398, `order_num` = 10, `path` = 'expert/reviewtool', `component` = 'approval/expert/reviewtool/index', `route_name` = 'ApprovalExpertReviewTool', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtool:list', `icon` = 'tool', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2408;
+UPDATE `sys_menu` SET `menu_name` = '历史办理', `parent_id` = 2398, `order_num` = 11, `path` = 'expert/reviewhistory', `component` = 'approval/expert/reviewtodo/index', `route_name` = 'ApprovalExpertReviewHistory', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewhistory:list,view', `icon` = 'history', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2409;
+UPDATE `sys_menu` SET `menu_name` = '评审待办查看', `parent_id` = 2407, `order_num` = 1, `path` = '#', `component` = '', `route_name` = '', `menu_type` = 'F', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtodo:view', `icon` = '#', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2410;
+UPDATE `sys_menu` SET `menu_name` = '评审工具箱提交', `parent_id` = 2408, `order_num` = 1, `path` = '#', `component` = '', `route_name` = '', `menu_type` = 'F', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Expert:reviewtool:submit', `icon` = '#', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2411;
 
 -- Backfill test users. Existing password hashes are preserved by the updates above.
 INSERT INTO `sys_user` (`dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
@@ -195,18 +205,18 @@ SET @user_management_id := @user_management_keep_id;
 -- Remove legacy over-broad role-menu bindings within the project approval menu range.
 DELETE FROM `sys_role_menu`
 WHERE `role_id` = @role_management_id
-  AND `menu_id` BETWEEN 2397 AND 2409
+  AND `menu_id` BETWEEN 2397 AND 2411
   AND `menu_id` NOT IN (2397, 2398, 2399, 2400, 2401, 2402);
 
 DELETE FROM `sys_role_menu`
 WHERE `role_id` = @role_construction_id
-  AND `menu_id` BETWEEN 2397 AND 2409
+  AND `menu_id` BETWEEN 2397 AND 2411
   AND `menu_id` NOT IN (2397, 2398, 2403, 2404, 2405, 2406);
 
 DELETE FROM `sys_role_menu`
 WHERE `role_id` = @role_expert_id
-  AND `menu_id` BETWEEN 2397 AND 2409
-  AND `menu_id` NOT IN (2397, 2398, 2407, 2408, 2409);
+  AND `menu_id` BETWEEN 2397 AND 2411
+  AND `menu_id` NOT IN (2397, 2398, 2407, 2408, 2409, 2410, 2411);
 
 -- Ensure user-role relations.
 INSERT INTO `sys_user_role` (`user_id`, `role_id`)
@@ -243,5 +253,5 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)
 SELECT @role_expert_id, m.`menu_id`
 FROM `sys_menu` m
 WHERE @role_expert_id IS NOT NULL
-  AND m.`menu_id` IN (2397, 2398, 2407, 2408, 2409)
+  AND m.`menu_id` IN (2397, 2398, 2407, 2408, 2409, 2410, 2411)
   AND NOT EXISTS (SELECT 1 FROM `sys_role_menu` rm WHERE rm.`role_id` = @role_expert_id AND rm.`menu_id` = m.`menu_id`);

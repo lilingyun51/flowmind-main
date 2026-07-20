@@ -255,8 +255,14 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
 
     private void updateProjectAfterFlow(Long projectId, String processInstanceId, String status, String stage, String result, String comment) {
         ApprovalRuntimeTaskVo currentTask = workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId);
-        String currentTaskId = currentTask == null ? null : currentTask.getTaskId();
+        String currentTaskId = isTerminalStatus(status) ? null : currentTask == null ? null : currentTask.getTaskId();
         projectMapper.updateProjectStatus(projectId, status, stage, currentTaskId, result, comment, currentUsername());
+    }
+
+    private boolean isTerminalStatus(String status) {
+        return ApprovalWorkflowConstants.STATUS_APPROVED.equals(status)
+                || ApprovalWorkflowConstants.STATUS_SUSPENDED.equals(status)
+                || ApprovalWorkflowConstants.STATUS_TERMINATED.equals(status);
     }
 
     private ApprovalProject requireProject(Long projectId) {

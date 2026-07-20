@@ -6,6 +6,7 @@
 -- 1. Management role key is DigitProj-Management.
 -- 2. Existing user passwords are not updated.
 -- 3. Page-level menu permissions stay short to fit older sys_menu.perms length.
+-- 4. menu_id 2411 is reserved for expert review submit; management template add uses 2412.
 -- ------------------------------------------------------------
 
 SET NAMES utf8mb4;
@@ -28,6 +29,7 @@ SET @menu_reviewtool := CONVERT(0xe8af84e5aea1e5b7a5e585b7e7aeb1 USING utf8mb4);
 SET @menu_reviewhistory := CONVERT(0xe58e86e58fb2e58a9ee79086 USING utf8mb4);
 SET @menu_reviewtodo_view := CONCAT(@menu_reviewtodo, CONVERT(0xe69fa5e79c8b USING utf8mb4));
 SET @menu_reviewtool_submit := CONCAT(@menu_reviewtool, CONVERT(0xe68f90e4baa4 USING utf8mb4));
+SET @menu_template_add := CONCAT(@menu_template, CONVERT(0xe696b0e5a29e USING utf8mb4));
 
 -- Normalize legacy management role, user, and permission strings.
 UPDATE sys_role
@@ -99,6 +101,10 @@ SELECT 2401, @menu_template, 2398, 3, 'template', 'approval/management/template/
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 2401);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+SELECT 2412, @menu_template_add, 2401, 1, '#', '', '', '', 1, 0, 'F', '0', '0', 'DigitProj-Management:template:add', '#', 'admin', NOW(), '', NULL, ''
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 2412);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
 SELECT 2402, @menu_statistics, 2398, 4, 'statistics', 'approval/statistics/index', '', 'ApprovalStatistics', 1, 0, 'C', '0', '0', 'DigitProj-Management:statistics:list', 'chart', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 2402);
 
@@ -144,6 +150,7 @@ UPDATE sys_menu SET menu_name = @menu_approval, parent_id = 2397, order_num = 1,
 UPDATE sys_menu SET menu_name = @menu_board, parent_id = 2398, order_num = 1, path = 'board', component = 'approval/management/board/index', route_name = 'ApprovalManagementBoard', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-Management:board:list', icon = 'dashboard', update_by = 'admin', update_time = NOW() WHERE menu_id = 2399;
 UPDATE sys_menu SET menu_name = @menu_todo, parent_id = 2398, order_num = 2, path = 'todo', component = 'approval/todo/index', route_name = 'ApprovalTodo', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-Management:todo:list', icon = 'message', update_by = 'admin', update_time = NOW() WHERE menu_id = 2400;
 UPDATE sys_menu SET menu_name = @menu_template, parent_id = 2398, order_num = 3, path = 'template', component = 'approval/management/template/index', route_name = 'ApprovalManagementTemplate', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-Management:template:list', icon = 'edit', update_by = 'admin', update_time = NOW() WHERE menu_id = 2401;
+UPDATE sys_menu SET menu_name = @menu_template_add, parent_id = 2401, order_num = 1, path = '#', component = '', route_name = '', menu_type = 'F', visible = '0', status = '0', perms = 'DigitProj-Management:template:add', icon = '#', update_by = 'admin', update_time = NOW() WHERE menu_id = 2412;
 UPDATE sys_menu SET menu_name = @menu_statistics, parent_id = 2398, order_num = 4, path = 'statistics', component = 'approval/statistics/index', route_name = 'ApprovalStatistics', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-Management:statistics:list', icon = 'chart', update_by = 'admin', update_time = NOW() WHERE menu_id = 2402;
 UPDATE sys_menu SET menu_name = @menu_myproject, parent_id = 2398, order_num = 5, path = 'myproject', component = 'approval/construction/myproject/index', route_name = 'ApprovalConstructionMyProject', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-ConsUnit:myproject:list', icon = 'list', update_by = 'admin', update_time = NOW() WHERE menu_id = 2403;
 UPDATE sys_menu SET menu_name = @menu_apply, parent_id = 2398, order_num = 6, path = 'apply', component = 'approval/construction/apply/index', route_name = 'ApprovalConstructionApply', menu_type = 'C', visible = '0', status = '0', perms = 'DigitProj-ConsUnit:apply:list', icon = 'add', update_by = 'admin', update_time = NOW() WHERE menu_id = 2404;
@@ -214,17 +221,17 @@ SET @user_expert_id := (SELECT user_id FROM sys_user WHERE user_name = 'DigitPro
 -- Remove legacy over-broad role-menu bindings within the project approval menu range.
 DELETE FROM sys_role_menu
 WHERE role_id = @role_management_id
-  AND menu_id BETWEEN 2397 AND 2411
-  AND menu_id NOT IN (2397, 2398, 2399, 2400, 2401, 2402);
+  AND menu_id BETWEEN 2397 AND 2412
+  AND menu_id NOT IN (2397, 2398, 2399, 2400, 2401, 2402, 2412);
 
 DELETE FROM sys_role_menu
 WHERE role_id = @role_construction_id
-  AND menu_id BETWEEN 2397 AND 2411
+  AND menu_id BETWEEN 2397 AND 2412
   AND menu_id NOT IN (2397, 2398, 2403, 2404, 2405, 2406);
 
 DELETE FROM sys_role_menu
 WHERE role_id = @role_expert_id
-  AND menu_id BETWEEN 2397 AND 2411
+  AND menu_id BETWEEN 2397 AND 2412
   AND menu_id NOT IN (2397, 2398, 2407, 2408, 2409, 2410, 2411);
 
 -- Ensure user-role relations.
@@ -251,7 +258,7 @@ INSERT INTO sys_role_menu (role_id, menu_id)
 SELECT @role_management_id, m.menu_id
 FROM sys_menu m
 WHERE @role_management_id IS NOT NULL
-  AND m.menu_id IN (2397, 2398, 2399, 2400, 2401, 2402)
+  AND m.menu_id IN (2397, 2398, 2399, 2400, 2401, 2402, 2412)
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_id = @role_management_id AND rm.menu_id = m.menu_id);
 
 INSERT INTO sys_role_menu (role_id, menu_id)

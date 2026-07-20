@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.approval.mapper.ApprovalWorkflowMapper">
+    <resultMap id="ApprovalRuntimeTaskResult" type="com.ruoyi.approval.domain.vo.ApprovalRuntimeTaskVo">
+        <id property="taskId" column="ID_"/>
+        <result property="taskName" column="NAME_"/>
+        <result property="taskDefKey" column="TASK_DEF_KEY_"/>
+        <result property="processInstanceId" column="PROC_INST_ID_"/>
+        <result property="processDefinitionId" column="PROC_DEF_ID_"/>
+        <result property="assignee" column="ASSIGNEE_"/>
+        <result property="createTime" column="CREATE_TIME_"/>
+    </resultMap>
+
+    <select id="selectRuntimeTaskById" resultMap="ApprovalRuntimeTaskResult">
+        SELECT ID_, NAME_, TASK_DEF_KEY_, PROC_INST_ID_, PROC_DEF_ID_, ASSIGNEE_, CREATE_TIME_
+        FROM ACT_RU_TASK
+        WHERE ID_ = #{taskId}
+        LIMIT 1
+    </select>
+
+    <select id="selectCurrentTaskByProcessInstanceId" resultMap="ApprovalRuntimeTaskResult">
+        SELECT ID_, NAME_, TASK_DEF_KEY_, PROC_INST_ID_, PROC_DEF_ID_, ASSIGNEE_, CREATE_TIME_
+        FROM ACT_RU_TASK
+        WHERE PROC_INST_ID_ = #{processInstanceId}
+        ORDER BY CREATE_TIME_ DESC
+        LIMIT 1
+    </select>
+</mapper>

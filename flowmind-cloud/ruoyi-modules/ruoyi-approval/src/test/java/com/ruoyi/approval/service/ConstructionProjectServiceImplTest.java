@@ -72,9 +72,24 @@ class ConstructionProjectServiceImplTest {
         }
 
         @Override
+        public ApprovalProject selectProjectById(Long projectId) {
+            return null;
+        }
+
+        @Override
         public int insertApprovalProject(ApprovalProject project) {
             this.inserted = project;
             project.setProjectId(1L);
+            return 1;
+        }
+
+        @Override
+        public int updateProjectWorkflow(Long projectId, String status, String stage, String processInstanceId, String currentTaskId, String updateBy) {
+            return 1;
+        }
+
+        @Override
+        public int updateProjectStatus(Long projectId, String status, String stage, String currentTaskId, String approvalResult, String approvalComment, String updateBy) {
             return 1;
         }
     }

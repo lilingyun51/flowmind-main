@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -212,6 +213,19 @@ public class WfProcessController extends BaseController {
      *
      * @param instanceIds 流程实例ID串
      */
+    /**
+     * Start a process instance by process definition key.
+     */
+    @PostMapping("/startByKey/{processDefKey}")
+    public R<Map<String, Object>> startByKey(@PathVariable(value = "processDefKey") String processDefKey,
+                                             @RequestBody Map<String, Object> variables) {
+        String processInstanceId = processService.startProcessByDefKey(processDefKey, variables);
+        Map<String, Object> data = new HashMap<>();
+        data.put("processInstanceId", processInstanceId);
+        data.put("processDefKey", processDefKey);
+        return R.ok(data, "流程启动成功");
+    }
+
     @DeleteMapping("/instance/{instanceIds}")
     public R<Void> delete(@PathVariable String[] instanceIds) {
         processService.deleteProcessByIds(instanceIds);

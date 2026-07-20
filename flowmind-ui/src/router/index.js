@@ -105,6 +105,32 @@ export const dynamicRoutes = [
         ]
     },
     {
+        path: '/traffic-project/approval/approval/board',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/approval/board/index.vue'),
+                name: 'ApprovalBoardCompat',
+                meta: { title: '项目综合看板', activeMenu: '/traffic-project/approval/approval/board' }
+            }
+        ]
+    },
+    {
+        path: '/traffic-project/approval/approval/template',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/approval/template/index.vue'),
+                name: 'ApprovalTemplateCompat',
+                meta: { title: '模板配置', activeMenu: '/traffic-project/approval/approval/template' }
+            }
+        ]
+    },
+    {
         path: '/system/user-auth',
         component: Layout,
         hidden: true,

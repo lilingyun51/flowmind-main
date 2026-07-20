@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.approval.mapper.ApprovalTemplateMapper">
+
+    <resultMap id="ApprovalTemplateResult" type="com.ruoyi.approval.domain.ApprovalTemplate">
+        <id property="templateId" column="template_id" />
+        <result property="templateName" column="template_name" />
+        <result property="templateType" column="template_type" />
+        <result property="templateContent" column="template_content" />
+        <result property="versionNo" column="version_no" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+        <result property="delFlag" column="del_flag" />
+    </resultMap>
+
+    <sql id="selectTemplateColumns">
+        template_id, template_name, template_type, template_content, version_no, status,
+        create_by, create_time, update_by, update_time, remark, del_flag
+    </sql>
+
+    <select id="selectTemplateList" parameterType="com.ruoyi.approval.domain.ApprovalTemplate" resultMap="ApprovalTemplateResult">
+        select
+        <include refid="selectTemplateColumns" />
+        from approval_template
+        where del_flag = '0'
+        <if test="templateName != null and templateName != ''">
+            and template_name like concat('%', #{templateName}, '%')
+        </if>
+        <if test="templateType != null and templateType != ''">
+            and template_type = #{templateType}
+        </if>
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        order by create_time desc, template_id desc
+    </select>
+
+    <insert id="insertTemplate" parameterType="com.ruoyi.approval.domain.ApprovalTemplate" useGeneratedKeys="true" keyProperty="templateId">
+        insert into approval_template
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            template_name,
+            template_type,
+            template_content,
+            version_no,
+            status,
+            create_by,
+            create_time,
+            <if test="remark != null and remark != ''">remark,</if>
+            del_flag
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            #{templateName},
+            #{templateType},
+            #{templateContent},
+            #{versionNo},
+            #{status},
+            #{createBy},
+            now(),
+            <if test="remark != null and remark != ''">#{remark},</if>
+            '0'
+        </trim>
+    </insert>
+
+</mapper>

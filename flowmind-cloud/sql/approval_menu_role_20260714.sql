@@ -84,8 +84,12 @@ SELECT 2400, '我的待办', 2398, 2, '/approval/todo', 'approval/todo/index', '
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2400);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-SELECT 2401, '模板配置', 2398, 3, '/approval/template', 'approval/template/index', '', 'ApprovalTemplate', 1, 0, 'C', '0', '0', 'DigitProj-Management:template:list,add,edit,delete,export', 'edit', 'admin', NOW(), '', NULL, ''
+SELECT 2401, '模板配置', 2398, 3, '/approval/template', 'approval/template/index', '', 'ApprovalTemplate', 1, 0, 'C', '0', '0', 'DigitProj-Management:template:list', 'edit', 'admin', NOW(), '', NULL, ''
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2401);
+
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+SELECT 2411, '模板新增', 2401, 1, '#', '', '', '', 1, 0, 'F', '0', '0', 'DigitProj-Management:template:add', '#', 'admin', NOW(), '', NULL, ''
+WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 2411);
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 SELECT 2402, '统计分析', 2398, 4, '/approval/statistics', 'approval/statistics/index', '', 'ApprovalStatistics', 1, 0, 'C', '0', '0', 'DigitProj-Management:statistics:list,export', 'chart', 'admin', NOW(), '', NULL, ''
@@ -124,7 +128,8 @@ UPDATE `sys_menu` SET `menu_name` = '交通信息化项目管理', `parent_id` =
 UPDATE `sys_menu` SET `menu_name` = '项目立项管理', `parent_id` = 2397, `order_num` = 1, `path` = '/approval', `component` = '', `route_name` = 'Approval', `menu_type` = 'M', `visible` = '0', `status` = '0', `perms` = '', `icon` = 'form', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2398;
 UPDATE `sys_menu` SET `menu_name` = '项目综合看板', `parent_id` = 2398, `order_num` = 1, `path` = '/approval/board', `component` = 'approval/board/index', `route_name` = 'ApprovalBoard', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:board:list', `icon` = 'dashboard', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2399;
 UPDATE `sys_menu` SET `menu_name` = '我的待办', `parent_id` = 2398, `order_num` = 2, `path` = '/approval/todo', `component` = 'approval/todo/index', `route_name` = 'ApprovalTodo', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:todo:list', `icon` = 'message', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2400;
-UPDATE `sys_menu` SET `menu_name` = '模板配置', `parent_id` = 2398, `order_num` = 3, `path` = '/approval/template', `component` = 'approval/template/index', `route_name` = 'ApprovalTemplate', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:template:list,add,edit,delete,export', `icon` = 'edit', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2401;
+UPDATE `sys_menu` SET `menu_name` = '模板配置', `parent_id` = 2398, `order_num` = 3, `path` = '/approval/template', `component` = 'approval/template/index', `route_name` = 'ApprovalTemplate', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:template:list', `icon` = 'edit', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2401;
+UPDATE `sys_menu` SET `menu_name` = '模板新增', `parent_id` = 2401, `order_num` = 1, `path` = '#', `component` = '', `route_name` = '', `menu_type` = 'F', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:template:add', `icon` = '#', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2411;
 UPDATE `sys_menu` SET `menu_name` = '统计分析', `parent_id` = 2398, `order_num` = 4, `path` = '/approval/statistics', `component` = 'approval/statistics/index', `route_name` = 'ApprovalStatistics', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-Management:statistics:list,export', `icon` = 'chart', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2402;
 UPDATE `sys_menu` SET `menu_name` = '我的项目库', `parent_id` = 2398, `order_num` = 5, `path` = '/approval/myproject', `component` = 'approval/myproject/index', `route_name` = 'ApprovalMyProject', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-ConsUnit:myproject:list,view', `icon` = 'list', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2403;
 UPDATE `sys_menu` SET `menu_name` = '项目申报', `parent_id` = 2398, `order_num` = 6, `path` = '/approval/apply', `component` = 'approval/apply/index', `route_name` = 'ApprovalApply', `menu_type` = 'C', `visible` = '0', `status` = '0', `perms` = 'DigitProj-ConsUnit:apply:list,add,edit,submit', `icon` = 'add', `update_by` = 'admin', `update_time` = NOW() WHERE `menu_id` = 2404;
@@ -195,8 +200,8 @@ SET @user_management_id := @user_management_keep_id;
 -- Remove legacy over-broad role-menu bindings within the project approval menu range.
 DELETE FROM `sys_role_menu`
 WHERE `role_id` = @role_management_id
-  AND `menu_id` BETWEEN 2397 AND 2409
-  AND `menu_id` NOT IN (2397, 2398, 2399, 2400, 2401, 2402);
+  AND `menu_id` BETWEEN 2397 AND 2411
+  AND `menu_id` NOT IN (2397, 2398, 2399, 2400, 2401, 2402, 2411);
 
 DELETE FROM `sys_role_menu`
 WHERE `role_id` = @role_construction_id
@@ -229,7 +234,7 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)
 SELECT @role_management_id, m.`menu_id`
 FROM `sys_menu` m
 WHERE @role_management_id IS NOT NULL
-  AND m.`menu_id` IN (2397, 2398, 2399, 2400, 2401, 2402)
+  AND m.`menu_id` IN (2397, 2398, 2399, 2400, 2401, 2402, 2411)
   AND NOT EXISTS (SELECT 1 FROM `sys_role_menu` rm WHERE rm.`role_id` = @role_management_id AND rm.`menu_id` = m.`menu_id`);
 
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)

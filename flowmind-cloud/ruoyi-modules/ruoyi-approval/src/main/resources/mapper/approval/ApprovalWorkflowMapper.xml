@@ -27,4 +27,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY CREATE_TIME_ DESC
         LIMIT 1
     </select>
+
+    <select id="selectCurrentTaskAfterCompleted" resultMap="ApprovalRuntimeTaskResult">
+        SELECT ID_, NAME_, TASK_DEF_KEY_, PROC_INST_ID_, PROC_DEF_ID_, ASSIGNEE_, CREATE_TIME_
+        FROM ACT_RU_TASK
+        WHERE PROC_INST_ID_ = #{processInstanceId}
+        <if test="completedTaskId != null and completedTaskId != ''">
+            AND ID_ != #{completedTaskId}
+        </if>
+        ORDER BY CREATE_TIME_ DESC
+        LIMIT 1
+    </select>
 </mapper>

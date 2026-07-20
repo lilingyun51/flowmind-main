@@ -60,7 +60,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         assertRemoteSuccess(startResult, "启动项目立项流程失败");
 
         String processInstanceId = String.valueOf(startResult.getData().get("processInstanceId"));
-        ApprovalRuntimeTaskVo currentTask = workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId);
+        ApprovalRuntimeTaskVo currentTask = waitForCurrentTask(processInstanceId, null);
         String currentTaskId = currentTask == null ? null : currentTask.getTaskId();
 
         projectMapper.updateProjectWorkflow(projectId,
@@ -96,7 +96,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         String stage = ApprovalWorkflowConstants.RESULT_RETURN.equals(bo.getAcceptResult())
                 ? "ACCEPT_RETURNED"
                 : "ACCEPT_PASSED";
-        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getAcceptResult(), bo.getComment());
+        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getAcceptResult(), bo.getComment(), bo.getTaskId());
     }
 
     @Override
@@ -117,7 +117,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         String status = ApprovalWorkflowConstants.STAGE_DESIGN.equals(bo.getStage())
                 ? ApprovalWorkflowConstants.STATUS_DESIGN_REVIEW
                 : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
-        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, status, null, bo.getComment());
+        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, status, null, bo.getComment(), bo.getTaskId());
     }
 
     @Override
@@ -145,7 +145,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         reviewOpinionMapper.insertReviewOpinion(opinion);
 
         complete(project, bo.getTaskId(), bo.getOpinionContent(), null);
-        updateProjectAfterFlow(bo.getProjectId(), project.getProcessInstanceId(), project.getStatus(), project.getStage(), bo.getOpinionResult(), bo.getOpinionContent());
+        updateProjectAfterFlow(bo.getProjectId(), project.getProcessInstanceId(), project.getStatus(), project.getStage(), bo.getOpinionResult(), bo.getOpinionContent(), bo.getTaskId());
     }
 
     @Override
@@ -174,7 +174,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
                     : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
         }
         String stage = bo.getStage() + "_SUMMARY_" + bo.getResult();
-        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getResult(), bo.getComment());
+        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getResult(), bo.getComment(), bo.getTaskId());
     }
 
     @Override
@@ -193,7 +193,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         } else {
             status = ApprovalWorkflowConstants.STATUS_SUBMITTED;
         }
-        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, bo.getStage() + "_CORRECTED", null, bo.getComment());
+        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, bo.getStage() + "_CORRECTED", null, bo.getComment(), bo.getTaskId());
     }
 
     @Override
@@ -208,7 +208,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         complete(project, bo.getTaskId(), bo.getComment(), variables);
 
         String status = decisionToStatus(bo.getDecision());
-        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, ApprovalWorkflowConstants.STAGE_FINAL_DECISION, bo.getDecision(), bo.getComment());
+        updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, ApprovalWorkflowConstants.STAGE_FINAL_DECISION, bo.getDecision(), bo.getComment(), bo.getTaskId());
     }
 
     @Override
@@ -253,10 +253,29 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         assertRemoteSuccess(result, "办理任务失败");
     }
 
-    private void updateProjectAfterFlow(Long projectId, String processInstanceId, String status, String stage, String result, String comment) {
-        ApprovalRuntimeTaskVo currentTask = workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId);
+    private void updateProjectAfterFlow(Long projectId, String processInstanceId, String status, String stage, String result, String comment, String completedTaskId) {
+        ApprovalRuntimeTaskVo currentTask = waitForCurrentTask(processInstanceId, completedTaskId);
         String currentTaskId = isTerminalStatus(status) ? null : currentTask == null ? null : currentTask.getTaskId();
         projectMapper.updateProjectStatus(projectId, status, stage, currentTaskId, result, comment, currentUsername());
+    }
+
+    private ApprovalRuntimeTaskVo waitForCurrentTask(String processInstanceId, String completedTaskId) {
+        ApprovalRuntimeTaskVo currentTask = null;
+        for (int i = 0; i < 5; i++) {
+            currentTask = StringUtils.isBlank(completedTaskId)
+                    ? workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId)
+                    : workflowMapper.selectCurrentTaskAfterCompleted(processInstanceId, completedTaskId);
+            if (currentTask != null) {
+                return currentTask;
+            }
+            try {
+                Thread.sleep(100L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        return currentTask;
     }
 
     private boolean isTerminalStatus(String status) {

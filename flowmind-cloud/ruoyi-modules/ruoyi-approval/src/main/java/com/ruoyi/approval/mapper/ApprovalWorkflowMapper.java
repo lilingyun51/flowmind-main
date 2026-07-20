@@ -7,4 +7,7 @@ public interface ApprovalWorkflowMapper {
     ApprovalRuntimeTaskVo selectRuntimeTaskById(@Param("taskId") String taskId);
 
     ApprovalRuntimeTaskVo selectCurrentTaskByProcessInstanceId(@Param("processInstanceId") String processInstanceId);
+
+    ApprovalRuntimeTaskVo selectCurrentTaskAfterCompleted(@Param("processInstanceId") String processInstanceId,
+                                                          @Param("completedTaskId") String completedTaskId);
 }

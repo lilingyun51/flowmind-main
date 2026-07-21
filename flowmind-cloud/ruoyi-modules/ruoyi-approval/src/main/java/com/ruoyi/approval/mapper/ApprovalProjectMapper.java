@@ -18,6 +18,8 @@ public interface ApprovalProjectMapper {
 
     int insertApprovalProject(ApprovalProject project);
 
+    int updateConstructionProjectDraft(ApprovalProject project);
+
     int updateProjectWorkflow(@Param("projectId") Long projectId,
                               @Param("status") String status,
                               @Param("stage") String stage,

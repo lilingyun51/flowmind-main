@@ -13,6 +13,9 @@
       <el-form-item label="项目状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择" clearable style="width: 180px">
           <el-option label="草稿" value="DRAFT" />
+          <el-option label="已提交" value="SUBMITTED" />
+          <el-option label="可研退回" value="FEASIBILITY_RETURNED" />
+          <el-option label="初设退回" value="DESIGN_RETURNED" />
           <el-option label="审批中" value="IN_PROGRESS" />
           <el-option label="已通过" value="APPROVED" />
           <el-option label="已暂缓" value="SUSPENDED" />
@@ -61,8 +64,14 @@
         <el-table-column label="创建时间" align="center" prop="createTime" width="170">
           <template #default="scope">{{ parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}') }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="170" align="center" class-name="small-padding fixed-width">
+        <el-table-column label="操作" width="230" align="center" class-name="small-padding fixed-width">
           <template #default="scope">
+            <el-tooltip content="编辑" placement="top" v-if="canEdit(scope.row)">
+              <el-button link type="primary" icon="Edit" @click="editProject(scope.row)" v-hasPermi="['DigitProj-ConsUnit:apply:edit']" />
+            </el-tooltip>
+            <el-tooltip content="提交申报" placement="top" v-if="canSubmit(scope.row)">
+              <el-button link type="success" icon="Promotion" :loading="submittingId === scope.row.projectId" @click="submitProject(scope.row)" v-hasPermi="['DigitProj-ConsUnit:apply:submit']" />
+            </el-tooltip>
             <el-tooltip content="查看材料" placement="top">
               <el-button link type="primary" icon="FolderOpened" @click="openMaterials(scope.row)" />
             </el-tooltip>
@@ -138,7 +147,7 @@
 </template>
 
 <script setup name="ConstructionMyProject">
-import { getConstructionProject, listConstructionProjects } from '@/api/approval/construction'
+import { getConstructionProject, listConstructionProjects, submitConstructionProject } from '@/api/approval/construction'
 import { addProjectMaterial, listProjectMaterials } from '@/api/approval/material'
 
 const router = useRouter()
@@ -149,6 +158,7 @@ const showSearch = ref(true)
 const total = ref(0)
 const projectList = ref([])
 const queryRef = ref()
+const submittingId = ref(undefined)
 
 const queryParams = reactive({
   pageNum: 1,
@@ -190,6 +200,11 @@ const materialTitle = computed(() => {
 function statusLabel(status) {
   const map = {
     DRAFT: '草稿',
+    SUBMITTED: '已提交',
+    FEASIBILITY_RETURNED: '可研退回',
+    DESIGN_RETURNED: '初设退回',
+    FEASIBILITY_REVIEW: '可研评审中',
+    DESIGN_REVIEW: '初设评审中',
     IN_PROGRESS: '审批中',
     APPROVED: '已通过',
     SUSPENDED: '已暂缓',
@@ -201,6 +216,11 @@ function statusLabel(status) {
 function statusType(status) {
   const map = {
     DRAFT: 'info',
+    SUBMITTED: 'warning',
+    FEASIBILITY_RETURNED: 'danger',
+    DESIGN_RETURNED: 'danger',
+    FEASIBILITY_REVIEW: 'warning',
+    DESIGN_REVIEW: 'warning',
     IN_PROGRESS: 'warning',
     APPROVED: 'success',
     SUSPENDED: 'warning',
@@ -242,6 +262,33 @@ function resetQuery() {
 
 function goApply() {
   router.push('/traffic-project/approval/construction/apply')
+}
+
+function canEdit(row) {
+  return ['DRAFT', 'FEASIBILITY_RETURNED', 'DESIGN_RETURNED'].includes(row.status)
+}
+
+function canSubmit(row) {
+  return canEdit(row)
+}
+
+function editProject(row) {
+  router.push({
+    path: '/traffic-project/approval/construction/apply',
+    query: { projectId: row.projectId }
+  })
+}
+
+async function submitProject(row) {
+  await proxy.$modal.confirm('确认提交项目"' + row.projectName + '"吗？')
+  submittingId.value = row.projectId
+  try {
+    await submitConstructionProject(row.projectId, { comment: '提交申报' })
+    proxy.$modal.msgSuccess('项目已提交')
+    getList()
+  } finally {
+    submittingId.value = undefined
+  }
 }
 
 async function openDetail(row) {

@@ -24,3 +24,19 @@ export function addConstructionProject(data) {
     data
   })
 }
+
+export function updateConstructionProject(projectId, data) {
+  return request({
+    url: baseUrl + '/' + projectId,
+    method: 'put',
+    data
+  })
+}
+
+export function submitConstructionProject(projectId, data) {
+  return request({
+    url: baseUrl + '/' + projectId + '/submit',
+    method: 'post',
+    data
+  })
+}

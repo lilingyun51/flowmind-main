@@ -1,13 +1,20 @@
 package com.ruoyi.approval.service.impl;
 
+import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalProjectMaterial;
+import com.ruoyi.approval.domain.bo.ApprovalCorrectionBo;
+import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
+import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
+import com.ruoyi.approval.service.IApprovalWorkflowService;
 import com.ruoyi.approval.service.IConstructionProjectService;
+import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.core.utils.DateUtils;
 import com.ruoyi.common.core.utils.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -15,15 +22,21 @@ import java.util.List;
 @Service
 public class ConstructionProjectServiceImpl implements IConstructionProjectService {
     private static final String STATUS_DRAFT = "DRAFT";
+    private static final String STATUS_FEASIBILITY_RETURNED = "FEASIBILITY_RETURNED";
+    private static final String STATUS_DESIGN_RETURNED = "DESIGN_RETURNED";
     private static final String STAGE_APPLY = "APPLY";
     private static final String DEL_FLAG_NORMAL = "0";
 
     private final ApprovalProjectMapper projectMapper;
     private final ApprovalProjectMaterialMapper materialMapper;
+    private final IApprovalWorkflowService approvalWorkflowService;
 
-    public ConstructionProjectServiceImpl(ApprovalProjectMapper projectMapper, ApprovalProjectMaterialMapper materialMapper) {
+    public ConstructionProjectServiceImpl(ApprovalProjectMapper projectMapper,
+                                          ApprovalProjectMaterialMapper materialMapper,
+                                          IApprovalWorkflowService approvalWorkflowService) {
         this.projectMapper = projectMapper;
         this.materialMapper = materialMapper;
+        this.approvalWorkflowService = approvalWorkflowService;
     }
 
     @Override
@@ -57,6 +70,43 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int updateDraft(Long projectId, ApprovalProject project, Long userId, String username, Long deptId) {
+        ApprovalProject existing = requireOwnedEditableProject(projectId, userId, deptId);
+        requireEditableStatus(existing);
+
+        project.setProjectId(projectId);
+        project.setUpdateBy(username);
+        return projectMapper.updateConstructionProjectDraft(project);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ApprovalWorkflowStartVo submitProject(Long projectId, ApprovalSubmitProjectBo bo, Long userId, String username, Long deptId) {
+        ApprovalProject project = requireOwnedEditableProject(projectId, userId, deptId);
+        requireSubmittableStatus(project);
+
+        if (STATUS_DRAFT.equals(project.getStatus())) {
+            return approvalWorkflowService.submitProject(projectId, bo == null ? new ApprovalSubmitProjectBo() : bo);
+        }
+
+        ApprovalCorrectionBo correctionBo = new ApprovalCorrectionBo();
+        correctionBo.setTaskId(project.getCurrentTaskId());
+        correctionBo.setStage(toCorrectionStage(project.getStatus()));
+        correctionBo.setComment(bo == null ? null : bo.getComment());
+        approvalWorkflowService.submitCorrection(projectId, correctionBo);
+
+        ApprovalProject updated = projectMapper.selectProjectById(projectId);
+        ApprovalWorkflowStartVo vo = new ApprovalWorkflowStartVo();
+        vo.setProjectId(projectId);
+        vo.setProcessInstanceId(updated == null ? project.getProcessInstanceId() : updated.getProcessInstanceId());
+        vo.setCurrentTaskId(updated == null ? null : updated.getCurrentTaskId());
+        vo.setStatus(updated == null ? null : updated.getStatus());
+        vo.setStage(updated == null ? null : updated.getStage());
+        return vo;
+    }
+
+    @Override
     public List<ApprovalProjectMaterial> selectProjectMaterials(Long projectId, Long userId, Long deptId) {
         ApprovalProject project = selectConstructionProjectById(projectId, userId, deptId);
         if (project == null) {
@@ -85,5 +135,47 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
 
     private String nextProjectCode() {
         return "XM" + DateUtils.dateTimeNow("yyyyMMddHHmmssSSS");
+    }
+
+    private ApprovalProject requireOwnedEditableProject(Long projectId, Long userId, Long deptId) {
+        if (projectId == null) {
+            throw new ServiceException("项目ID不能为空");
+        }
+        ApprovalProject project = selectConstructionProjectById(projectId, userId, deptId);
+        if (project == null) {
+            throw new ServiceException("项目不存在或不属于当前建设单位");
+        }
+        return project;
+    }
+
+    private void requireEditableStatus(ApprovalProject project) {
+        if (!isEditableStatus(project.getStatus())) {
+            throw new ServiceException("当前项目状态不允许修改");
+        }
+    }
+
+    private void requireSubmittableStatus(ApprovalProject project) {
+        if (!isEditableStatus(project.getStatus())) {
+            throw new ServiceException("当前项目状态不允许提交");
+        }
+        if (!STATUS_DRAFT.equals(project.getStatus()) && StringUtils.isBlank(project.getCurrentTaskId())) {
+            throw new ServiceException("退回项目缺少当前补正任务，不能再次提交");
+        }
+    }
+
+    private boolean isEditableStatus(String status) {
+        return STATUS_DRAFT.equals(status)
+                || STATUS_FEASIBILITY_RETURNED.equals(status)
+                || STATUS_DESIGN_RETURNED.equals(status);
+    }
+
+    private String toCorrectionStage(String status) {
+        if (STATUS_FEASIBILITY_RETURNED.equals(status)) {
+            return ApprovalWorkflowConstants.STAGE_FEASIBILITY;
+        }
+        if (STATUS_DESIGN_RETURNED.equals(status)) {
+            return ApprovalWorkflowConstants.STAGE_DESIGN;
+        }
+        return STAGE_APPLY;
     }
 }

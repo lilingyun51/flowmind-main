@@ -115,6 +115,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         )
     </insert>
 
+    <update id="updateConstructionProjectDraft" parameterType="com.ruoyi.approval.domain.ApprovalProject">
+        UPDATE approval_project
+        <set>
+            <if test="projectName != null and projectName != ''">project_name = #{projectName},</if>
+            <if test="projectType != null and projectType != ''">project_type = #{projectType},</if>
+            <if test="constructionUnitName != null and constructionUnitName != ''">construction_unit_name = #{constructionUnitName},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_by = #{updateBy},
+            update_time = NOW()
+        </set>
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+    </update>
+
     <update id="updateProjectWorkflow">
         UPDATE approval_project
         SET status = #{status},

@@ -1,6 +1,7 @@
 package com.ruoyi.approval.controller.construction;
 
 import com.ruoyi.approval.domain.ApprovalProject;
+import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
 import com.ruoyi.approval.service.IConstructionProjectService;
 import com.ruoyi.common.core.web.controller.BaseController;
 import com.ruoyi.common.core.web.domain.AjaxResult;
@@ -47,6 +48,22 @@ public class ConstructionProjectController extends BaseController {
         LoginUser loginUser = SecurityUtils.getLoginUser();
         constructionProjectService.createDraft(project, currentUserId(loginUser), currentUsername(loginUser), currentDeptId(loginUser));
         return success(project);
+    }
+
+    @RequiresPermissions("DigitProj-ConsUnit:apply:edit")
+    @Log(title = "建设单位项目草稿", businessType = BusinessType.UPDATE)
+    @PutMapping("/{projectId}")
+    public AjaxResult edit(@PathVariable Long projectId, @RequestBody ApprovalProject project) {
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        return toAjax(constructionProjectService.updateDraft(projectId, project, currentUserId(loginUser), currentUsername(loginUser), currentDeptId(loginUser)));
+    }
+
+    @RequiresPermissions("DigitProj-ConsUnit:apply:submit")
+    @Log(title = "建设单位项目提交", businessType = BusinessType.UPDATE)
+    @PostMapping("/{projectId}/submit")
+    public AjaxResult submit(@PathVariable Long projectId, @RequestBody(required = false) ApprovalSubmitProjectBo bo) {
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        return success(constructionProjectService.submitProject(projectId, bo, currentUserId(loginUser), currentUsername(loginUser), currentDeptId(loginUser)));
     }
 
     private Long currentUserId(LoginUser loginUser) {

@@ -4,7 +4,7 @@
       <template #header>
         <div class="page-header">
           <span>项目申报</span>
-          <el-tag type="info">草稿保存</el-tag>
+          <el-tag :type="projectId ? 'warning' : 'info'">{{ projectId ? '退回编辑' : '草稿保存' }}</el-tag>
         </div>
       </template>
 
@@ -50,7 +50,7 @@
         </el-row>
 
         <el-alert
-          title="当前提交动作只保存草稿，项目状态固定为 DRAFT，暂不强依赖 Flowable 流程实例。"
+          title="草稿或退回项目可继续修改；点击提交申报后将进入 Flowable 流程并生成主管待办。"
           type="info"
           :closable="false"
           show-icon
@@ -58,7 +58,10 @@
         />
 
         <div class="form-actions">
-          <el-button type="primary" icon="DocumentChecked" :loading="saving" @click="handleSave">保存草稿</el-button>
+          <el-button icon="DocumentChecked" :loading="saving" @click="handleSave">保存草稿</el-button>
+          <el-button type="primary" icon="Promotion" :loading="submitting" @click="handleSubmit" v-hasPermi="['DigitProj-ConsUnit:apply:submit']">
+            提交申报
+          </el-button>
           <el-button icon="Refresh" @click="resetForm">重置</el-button>
           <el-button icon="FolderOpened" @click="goMyProject">我的项目库</el-button>
         </div>
@@ -68,13 +71,16 @@
 </template>
 
 <script setup name="ConstructionApply">
-import { addConstructionProject } from '@/api/approval/construction'
+import { addConstructionProject, getConstructionProject, submitConstructionProject, updateConstructionProject } from '@/api/approval/construction'
 
 const router = useRouter()
+const route = useRoute()
 const { proxy } = getCurrentInstance()
 
 const projectRef = ref()
 const saving = ref(false)
+const submitting = ref(false)
+const projectId = ref(undefined)
 
 const form = reactive({
   projectName: '',
@@ -104,10 +110,12 @@ function handleSave() {
     }
     saving.value = true
     try {
-      const res = await addConstructionProject(form)
+      const res = projectId.value
+        ? await updateConstructionProject(projectId.value, form)
+        : await addConstructionProject(form)
       proxy.$modal.msgSuccess('草稿保存成功')
-      const projectId = res.data && res.data.projectId
-      if (projectId) {
+      const savedProjectId = res.data && res.data.projectId
+      if (!projectId.value && savedProjectId) {
         router.push('/traffic-project/approval/construction/myproject')
       }
     } finally {
@@ -115,6 +123,52 @@ function handleSave() {
     }
   })
 }
+
+function handleSubmit() {
+  projectRef.value.validate(async valid => {
+    if (!valid) {
+      return
+    }
+    submitting.value = true
+    try {
+      let submitProjectId = projectId.value
+      if (submitProjectId) {
+        await updateConstructionProject(submitProjectId, form)
+      } else {
+        const res = await addConstructionProject(form)
+        submitProjectId = res.data && res.data.projectId
+      }
+      if (!submitProjectId) {
+        proxy.$modal.msgError('未获取到项目ID，不能提交')
+        return
+      }
+      await submitConstructionProject(submitProjectId, { comment: '提交申报' })
+      proxy.$modal.msgSuccess('项目已提交')
+      router.push('/traffic-project/approval/construction/myproject')
+    } finally {
+      submitting.value = false
+    }
+  })
+}
+
+async function loadProject() {
+  const routeProjectId = route.query.projectId
+  if (!routeProjectId) {
+    return
+  }
+  projectId.value = Number(routeProjectId)
+  const res = await getConstructionProject(projectId.value)
+  Object.assign(form, {
+    projectName: res.data?.projectName || '',
+    projectType: res.data?.projectType || '',
+    constructionUnitName: res.data?.constructionUnitName || '',
+    remark: res.data?.remark || ''
+  })
+}
+
+onMounted(() => {
+  loadProject()
+})
 </script>
 
 <style scoped>

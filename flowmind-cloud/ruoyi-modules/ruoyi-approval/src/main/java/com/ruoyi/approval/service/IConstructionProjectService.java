@@ -2,6 +2,8 @@ package com.ruoyi.approval.service;
 
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalProjectMaterial;
+import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
+import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
 
 import java.util.List;
 
@@ -11,6 +13,10 @@ public interface IConstructionProjectService {
     ApprovalProject selectConstructionProjectById(Long projectId, Long userId, Long deptId);
 
     int createDraft(ApprovalProject project, Long userId, String username, Long deptId);
+
+    int updateDraft(Long projectId, ApprovalProject project, Long userId, String username, Long deptId);
+
+    ApprovalWorkflowStartVo submitProject(Long projectId, ApprovalSubmitProjectBo bo, Long userId, String username, Long deptId);
 
     List<ApprovalProjectMaterial> selectProjectMaterials(Long projectId, Long userId, Long deptId);
 

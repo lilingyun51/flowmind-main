@@ -13,17 +13,25 @@ import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.mapper.ApprovalWorkflowMapper;
 import com.ruoyi.approval.service.IApprovalWorkflowService;
+import com.ruoyi.common.core.constant.SecurityConstants;
+import com.ruoyi.common.core.constant.UserConstants;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.core.utils.StringUtils;
 import com.ruoyi.common.core.web.page.TableDataInfo;
 import com.ruoyi.common.security.utils.SecurityUtils;
+import com.ruoyi.system.api.RemoteUserService;
+import com.ruoyi.system.api.domain.SysRole;
+import com.ruoyi.system.api.domain.SysUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
@@ -31,15 +39,18 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     private final ApprovalReviewOpinionMapper reviewOpinionMapper;
     private final ApprovalWorkflowMapper workflowMapper;
     private final RemoteFlowableService remoteFlowableService;
+    private final RemoteUserService remoteUserService;
 
     public ApprovalWorkflowServiceImpl(ApprovalProjectMapper projectMapper,
                                        ApprovalReviewOpinionMapper reviewOpinionMapper,
                                        ApprovalWorkflowMapper workflowMapper,
-                                       RemoteFlowableService remoteFlowableService) {
+                                       RemoteFlowableService remoteFlowableService,
+                                       RemoteUserService remoteUserService) {
         this.projectMapper = projectMapper;
         this.reviewOpinionMapper = reviewOpinionMapper;
         this.workflowMapper = workflowMapper;
         this.remoteFlowableService = remoteFlowableService;
+        this.remoteUserService = remoteUserService;
     }
 
     @Override
@@ -105,18 +116,19 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         ApprovalProject project = requireProject(projectId);
         requireText(bo.getTaskId(), "任务ID不能为空");
         requireText(bo.getStage(), "评审阶段不能为空");
-        if (bo.getExpertUserIds() == null || bo.getExpertUserIds().isEmpty()) {
-            throw new ServiceException("专家列表不能为空");
+        validateReviewStage(bo.getStage());
+
+        String status = reviewStageToStatus(bo.getStage());
+        if (status.equals(project.getStatus())) {
+            throw new ServiceException("当前阶段评审已发起，不能重复发起");
         }
+        validateExpertUserIds(bo.getExpertUserIds());
 
         Map<String, Object> variables = new HashMap<>();
         variables.put(ApprovalWorkflowConstants.VAR_REVIEW_STAGE, bo.getStage());
         variables.put(ApprovalWorkflowConstants.VAR_EXPERT_USER_IDS, bo.getExpertUserIds());
         complete(project, bo.getTaskId(), bo.getComment(), variables);
 
-        String status = ApprovalWorkflowConstants.STAGE_DESIGN.equals(bo.getStage())
-                ? ApprovalWorkflowConstants.STATUS_DESIGN_REVIEW
-                : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, status, null, bo.getComment(), bo.getTaskId());
     }
 
@@ -299,6 +311,59 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         if (StringUtils.isBlank(value)) {
             throw new ServiceException(message);
         }
+    }
+
+    private void validateReviewStage(String stage) {
+        if (!ApprovalWorkflowConstants.STAGE_FEASIBILITY.equals(stage)
+                && !ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)) {
+            throw new ServiceException("不支持的评审阶段：" + stage);
+        }
+    }
+
+    private String reviewStageToStatus(String stage) {
+        return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)
+                ? ApprovalWorkflowConstants.STATUS_DESIGN_REVIEW
+                : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
+    }
+
+    private void validateExpertUserIds(List<Long> expertUserIds) {
+        if (expertUserIds == null || expertUserIds.isEmpty()) {
+            throw new ServiceException("专家列表不能为空");
+        }
+
+        Set<Long> distinctUserIds = new HashSet<>();
+        for (Long expertUserId : expertUserIds) {
+            if (expertUserId == null) {
+                throw new ServiceException("专家用户ID不能为空");
+            }
+            if (!distinctUserIds.add(expertUserId)) {
+                throw new ServiceException("专家列表不能包含重复用户：" + expertUserId);
+            }
+            validateExpertUser(expertUserId);
+        }
+    }
+
+    private void validateExpertUser(Long expertUserId) {
+        R<SysUser> userResult = remoteUserService.getUserInfoByUserId(expertUserId, SecurityConstants.INNER);
+        if (userResult == null || R.isError(userResult) || userResult.getData() == null) {
+            throw new ServiceException("专家用户不存在：" + expertUserId);
+        }
+
+        SysUser user = userResult.getData();
+        if (!UserConstants.NORMAL.equals(user.getStatus()) || !UserConstants.NORMAL.equals(user.getDelFlag())) {
+            throw new ServiceException("专家用户不可用：" + expertUserId);
+        }
+
+        List<SysRole> roles = user.getRoles();
+        if (roles == null || roles.stream().noneMatch(this::isExpertRole)) {
+            throw new ServiceException("所选用户不是专家角色：" + expertUserId);
+        }
+    }
+
+    private boolean isExpertRole(SysRole role) {
+        return role != null
+                && ApprovalWorkflowConstants.ROLE_EXPERT.equals(role.getRoleKey())
+                && UserConstants.ROLE_NORMAL.equals(role.getStatus());
     }
 
     private void assertRemoteSuccess(R<?> result, String message) {

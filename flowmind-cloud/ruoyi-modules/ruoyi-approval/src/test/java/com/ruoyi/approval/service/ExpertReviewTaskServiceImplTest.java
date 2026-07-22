@@ -61,14 +61,22 @@ class ExpertReviewTaskServiceImplTest {
         ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
                 workflowService, new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
         ApprovalSubmitExpertOpinionBo bo = new ApprovalSubmitExpertOpinionBo();
-        bo.setResult("PASS");
-        bo.setOpinion("同意通过");
+        bo.setOpinionResult("PASS");
+        bo.setOpinionContent("同意通过");
 
         ServiceException exception = assertThrows(ServiceException.class,
                 () -> service.submitOpinion("task-1", bo));
 
         assertEquals("该评审任务已提交意见，请勿重复提交", exception.getMessage());
         assertEquals(0, workflowService.submitCount);
+    }
+
+    @Test
+    void expertOpinionBoDoesNotExposeLegacyResultFieldNames() {
+        assertThrows(NoSuchFieldException.class,
+                () -> ApprovalSubmitExpertOpinionBo.class.getDeclaredField("result"));
+        assertThrows(NoSuchFieldException.class,
+                () -> ApprovalSubmitExpertOpinionBo.class.getDeclaredField("opinion"));
     }
 
     private static class CapturingWorkflowService implements IApprovalWorkflowService {

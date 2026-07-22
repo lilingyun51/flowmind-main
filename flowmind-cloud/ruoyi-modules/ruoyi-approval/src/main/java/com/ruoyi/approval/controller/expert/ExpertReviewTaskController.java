@@ -39,13 +39,6 @@ public class ExpertReviewTaskController {
     }
 
     @RequiresPermissions("DigitProj-Expert:review:submit")
-    @PostMapping("/{taskId}/opinion")
-    public R<Void> submitOpinion(@PathVariable String taskId, @RequestBody ApprovalSubmitExpertOpinionBo bo) {
-        expertReviewTaskService.submitOpinion(taskId, bo);
-        return R.ok();
-    }
-
-    @RequiresPermissions("DigitProj-Expert:review:submit")
     @PostMapping("/{taskId}/submit")
     public R<Void> submit(@PathVariable String taskId, @RequestBody ApprovalSubmitExpertOpinionBo bo) {
         expertReviewTaskService.submitOpinion(taskId, bo);

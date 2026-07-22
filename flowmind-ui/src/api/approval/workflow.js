@@ -50,7 +50,7 @@ export function submitManagementDecision(projectId, data) {
 
 export function submitExpertOpinion(taskId, data) {
   return request({
-    url: `/approval-api/expert/review-tasks/${taskId}/opinion`,
+    url: `/approval-api/expert/review-tasks/${taskId}/submit`,
     method: 'post',
     data
   })

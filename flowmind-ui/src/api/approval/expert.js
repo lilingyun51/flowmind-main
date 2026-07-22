@@ -17,7 +17,7 @@ export function getExpertReviewTaskDetail(taskId) {
 
 export function submitExpertReviewOpinion(taskId, data) {
   return request({
-    url: '/approval-api/expert/review-tasks/' + taskId + '/opinion',
+    url: '/approval-api/expert/review-tasks/' + taskId + '/submit',
     method: 'post',
     data
   })

@@ -81,8 +81,6 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
         bo.setTaskId(taskId);
         bo.setProjectId(task.getProjectId());
         bo.setStage(normalizeReviewStage(StringUtils.defaultIfBlank(bo.getStage(), task.getStage())));
-        bo.setOpinionResult(StringUtils.defaultIfBlank(bo.getOpinionResult(), bo.getResult()));
-        bo.setOpinionContent(StringUtils.defaultIfBlank(bo.getOpinionContent(), bo.getOpinion()));
 
         if (StringUtils.isBlank(bo.getOpinionResult())) {
             throw new ServiceException("评审结论不能为空");

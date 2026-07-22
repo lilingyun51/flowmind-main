@@ -51,15 +51,15 @@
             <span>评审意见</span>
           </template>
           <el-form ref="opinionRef" :model="opinionForm" :rules="rules" label-position="top">
-            <el-form-item label="评审结论" prop="result">
-              <el-radio-group v-model="opinionForm.result">
+            <el-form-item label="评审结论" prop="opinionResult">
+              <el-radio-group v-model="opinionForm.opinionResult">
                 <el-radio-button label="PASS">通过</el-radio-button>
                 <el-radio-button label="RETURN">退回修改</el-radio-button>
               </el-radio-group>
             </el-form-item>
-            <el-form-item label="评审意见" prop="opinion">
+            <el-form-item label="评审意见" prop="opinionContent">
               <el-input
-                v-model="opinionForm.opinion"
+                v-model="opinionForm.opinionContent"
                 type="textarea"
                 :rows="8"
                 maxlength="1000"
@@ -90,12 +90,12 @@ const submitting = ref(false)
 const detail = ref({})
 const opinionRef = ref()
 const opinionForm = reactive({
-  result: 'PASS',
-  opinion: ''
+  opinionResult: 'PASS',
+  opinionContent: ''
 })
 const rules = {
-  result: [{ required: true, message: '请选择评审结论', trigger: 'change' }],
-  opinion: [{ required: true, message: '请输入评审意见', trigger: 'blur' }]
+  opinionResult: [{ required: true, message: '请选择评审结论', trigger: 'change' }],
+  opinionContent: [{ required: true, message: '请输入评审意见', trigger: 'blur' }]
 }
 
 function formatStage(stage) {
@@ -141,8 +141,8 @@ function handleSubmit() {
     submitExpertReviewOpinion(getTaskId(), {
       projectId: detail.value.projectId,
       stage: detail.value.stage,
-      result: opinionForm.result,
-      opinion: opinionForm.opinion
+      opinionResult: opinionForm.opinionResult,
+      opinionContent: opinionForm.opinionContent
     }).then(() => {
       proxy.$modal.msgSuccess('提交成功')
       router.push('/approval/expert/reviewtodo')

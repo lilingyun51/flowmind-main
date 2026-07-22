@@ -142,6 +142,11 @@ class ConstructionProjectServiceImplTest {
         }
 
         @Override
+        public ApprovalProject selectProjectByProcessInstanceId(String processInstanceId) {
+            return null;
+        }
+
+        @Override
         public int insertApprovalProject(ApprovalProject project) {
             this.inserted = project;
             project.setProjectId(1L);

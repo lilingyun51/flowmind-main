@@ -16,6 +16,8 @@ public interface ApprovalProjectMapper {
 
     ApprovalProject selectProjectById(@Param("projectId") Long projectId);
 
+    ApprovalProject selectProjectByProcessInstanceId(@Param("processInstanceId") String processInstanceId);
+
     int insertApprovalProject(ApprovalProject project);
 
     int updateConstructionProjectDraft(ApprovalProject project);

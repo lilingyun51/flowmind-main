@@ -12,8 +12,8 @@
       </el-form-item>
       <el-form-item label="评审阶段" prop="stage">
         <el-select v-model="queryParams.stage" placeholder="请选择评审阶段" clearable style="width: 180px">
-          <el-option label="可研评审" value="FEASIBILITY_REVIEW" />
-          <el-option label="初设评审" value="DESIGN_REVIEW" />
+          <el-option label="可研评审" value="FEASIBILITY" />
+          <el-option label="初设评审" value="DESIGN" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -26,29 +26,21 @@
       <el-col :span="1.5">
         <el-button plain icon="Refresh" @click="getList">刷新</el-button>
       </el-col>
-      <el-col :span="1.5">
-        <el-switch
-          v-model="queryParams.mock"
-          active-text="模拟列表"
-          inactive-text="空列表"
-          @change="handleQuery"
-        />
-      </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" />
     </el-row>
 
     <el-table v-loading="loading" :data="taskList" empty-text="暂无专家评审待办">
-      <el-table-column label="任务编号" prop="taskId" min-width="150" show-overflow-tooltip />
+      <el-table-column label="任务编号" prop="taskId" min-width="170" show-overflow-tooltip />
       <el-table-column label="项目编号" prop="projectCode" width="160" show-overflow-tooltip />
       <el-table-column label="项目名称" prop="projectName" min-width="220" show-overflow-tooltip />
       <el-table-column label="建设单位" prop="constructionUnitName" min-width="180" show-overflow-tooltip />
-      <el-table-column label="评审阶段" prop="stage" width="120">
+      <el-table-column label="评审阶段" prop="stage" width="110">
         <template #default="scope">
           <el-tag>{{ formatStage(scope.row.stage) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="材料数" prop="materialCount" width="90" align="center" />
-      <el-table-column label="截止时间" prop="dueTime" width="170" />
+      <el-table-column label="任务创建时间" prop="createTime" width="170" />
       <el-table-column label="操作" width="120" align="center" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">查看</el-button>
@@ -88,8 +80,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     projectName: undefined,
-    stage: undefined,
-    mock: false
+    stage: undefined
   }
 })
 
@@ -97,7 +88,9 @@ const { queryParams } = toRefs(data)
 
 function formatStage(stage) {
   const stageMap = {
+    FEASIBILITY: '可研评审',
     FEASIBILITY_REVIEW: '可研评审',
+    DESIGN: '初设评审',
     DESIGN_REVIEW: '初设评审'
   }
   return stageMap[stage] || stage || '-'
@@ -120,7 +113,6 @@ function handleQuery() {
 
 function resetQuery() {
   proxy.resetForm('queryRef')
-  queryParams.value.mock = false
   handleQuery()
 }
 

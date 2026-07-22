@@ -10,6 +10,8 @@ public class ApprovalSubmitExpertOpinionBo implements Serializable {
     private String stage;
     private String opinionResult;
     private String opinionContent;
+    private String result;
+    private String opinion;
 
     public Long getProjectId() {
         return projectId;
@@ -49,5 +51,21 @@ public class ApprovalSubmitExpertOpinionBo implements Serializable {
 
     public void setOpinionContent(String opinionContent) {
         this.opinionContent = opinionContent;
+    }
+
+    public String getResult() {
+        return result;
+    }
+
+    public void setResult(String result) {
+        this.result = result;
+    }
+
+    public String getOpinion() {
+        return opinion;
+    }
+
+    public void setOpinion(String opinion) {
+        this.opinion = opinion;
     }
 }

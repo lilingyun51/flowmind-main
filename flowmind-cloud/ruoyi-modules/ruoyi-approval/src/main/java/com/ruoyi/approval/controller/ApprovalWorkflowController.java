@@ -57,13 +57,6 @@ public class ApprovalWorkflowController {
         return R.ok();
     }
 
-    @RequiresPermissions("DigitProj-Expert:review:submit")
-    @PostMapping("/expert/review-tasks/{taskId}/submit")
-    public R<Void> submitExpertOpinion(@PathVariable String taskId, @RequestBody ApprovalSubmitExpertOpinionBo bo) {
-        bo.setTaskId(taskId);
-        approvalWorkflowService.submitExpertOpinion(bo);
-        return R.ok();
-    }
 
     @PostMapping("/workflow/tasks/{taskId}/claim")
     public R<Void> claimTask(@PathVariable String taskId) {

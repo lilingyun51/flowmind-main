@@ -8,6 +8,8 @@ import java.util.List;
 public class ExpertReviewTaskVo
 {
     private String taskId;
+    private String taskDefKey;
+    private String processInstanceId;
     private Long projectId;
     private String projectCode;
     private String projectName;
@@ -31,6 +33,26 @@ public class ExpertReviewTaskVo
     public void setTaskId(String taskId)
     {
         this.taskId = taskId;
+    }
+
+    public String getTaskDefKey()
+    {
+        return taskDefKey;
+    }
+
+    public void setTaskDefKey(String taskDefKey)
+    {
+        this.taskDefKey = taskDefKey;
+    }
+
+    public String getProcessInstanceId()
+    {
+        return processInstanceId;
+    }
+
+    public void setProcessInstanceId(String processInstanceId)
+    {
+        this.processInstanceId = processInstanceId;
     }
 
     public Long getProjectId()
@@ -175,9 +197,22 @@ public class ExpertReviewTaskVo
 
     public static class MaterialVo
     {
+        private Long materialId;
         private String materialType;
         private String materialName;
+        private String fileName;
+        private String fileUrl;
         private String uploadedTime;
+
+        public Long getMaterialId()
+        {
+            return materialId;
+        }
+
+        public void setMaterialId(Long materialId)
+        {
+            this.materialId = materialId;
+        }
 
         public String getMaterialType()
         {
@@ -197,6 +232,26 @@ public class ExpertReviewTaskVo
         public void setMaterialName(String materialName)
         {
             this.materialName = materialName;
+        }
+
+        public String getFileName()
+        {
+            return fileName;
+        }
+
+        public void setFileName(String fileName)
+        {
+            this.fileName = fileName;
+        }
+
+        public String getFileUrl()
+        {
+            return fileUrl;
+        }
+
+        public void setFileUrl(String fileUrl)
+        {
+            this.fileUrl = fileUrl;
         }
 
         public String getUploadedTime()

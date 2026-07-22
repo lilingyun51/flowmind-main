@@ -101,6 +101,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           AND p.del_flag = '0'
     </select>
 
+    <select id="selectProjectByProcessInstanceId" resultMap="ApprovalProjectResult">
+        <include refid="selectProjectVo"/>
+        WHERE p.process_instance_id = #{processInstanceId}
+          AND p.del_flag = '0'
+        GROUP BY p.project_id
+        LIMIT 1
+    </select>
+
     <insert id="insertApprovalProject" parameterType="com.ruoyi.approval.domain.ApprovalProject" useGeneratedKeys="true" keyProperty="projectId">
         INSERT INTO approval_project (
             project_code, project_name, project_type, construction_unit_id, construction_unit_name,

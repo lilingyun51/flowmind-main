@@ -1,0 +1,224 @@
+package com.ruoyi.approval.service;
+
+import com.ruoyi.approval.domain.ApprovalProject;
+import com.ruoyi.approval.domain.ApprovalProjectMaterial;
+import com.ruoyi.approval.domain.ApprovalReviewOpinion;
+import com.ruoyi.approval.domain.bo.ApprovalSubmitExpertOpinionBo;
+import com.ruoyi.approval.domain.bo.ApprovalTaskQueryBo;
+import com.ruoyi.approval.domain.bo.ExpertReviewTaskQueryBo;
+import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
+import com.ruoyi.approval.domain.vo.ExpertReviewTaskVo;
+import com.ruoyi.approval.mapper.ApprovalProjectMapper;
+import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
+import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
+import com.ruoyi.approval.service.impl.ExpertReviewTaskServiceImpl;
+import com.ruoyi.common.core.exception.ServiceException;
+import com.ruoyi.common.core.web.page.TableDataInfo;
+import org.junit.jupiter.api.Test;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class ExpertReviewTaskServiceImplTest {
+
+    @Test
+    void listUsesCurrentExpertFlowableTodoAndMapsProject() {
+        CapturingWorkflowService workflowService = new CapturingWorkflowService();
+        CapturingProjectMapper projectMapper = new CapturingProjectMapper();
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                workflowService, projectMapper, new CapturingMaterialMapper(), new CapturingOpinionMapper());
+
+        TableDataInfo table = service.selectExpertReviewTasks(new ExpertReviewTaskQueryBo());
+
+        assertEquals(1, table.getTotal());
+        assertEquals("approval_project", workflowService.query.getCategory());
+        ExpertReviewTaskVo task = (ExpertReviewTaskVo) table.getRows().get(0);
+        assertEquals("task-1", task.getTaskId());
+        assertEquals(10L, task.getProjectId());
+        assertEquals("FEASIBILITY", task.getStage());
+    }
+
+    @Test
+    void detailRejectsTaskThatIsNotInCurrentExpertTodo() {
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                new EmptyWorkflowService(), new CapturingProjectMapper(), new CapturingMaterialMapper(), new CapturingOpinionMapper());
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> service.selectExpertReviewTaskByTaskId("other-task"));
+
+        assertEquals("当前专家无权查看或办理该评审任务", exception.getMessage());
+    }
+
+    @Test
+    void submitOpinionRejectsDuplicateTaskIdBeforeCompletingFlowableTask() {
+        CapturingWorkflowService workflowService = new CapturingWorkflowService();
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        opinionMapper.count = 1;
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                workflowService, new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
+        ApprovalSubmitExpertOpinionBo bo = new ApprovalSubmitExpertOpinionBo();
+        bo.setResult("PASS");
+        bo.setOpinion("同意通过");
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> service.submitOpinion("task-1", bo));
+
+        assertEquals("该评审任务已提交意见，请勿重复提交", exception.getMessage());
+        assertEquals(0, workflowService.submitCount);
+    }
+
+    private static class CapturingWorkflowService implements IApprovalWorkflowService {
+        ApprovalTaskQueryBo query;
+        int submitCount;
+
+        @Override
+        public ApprovalWorkflowStartVo submitProject(Long projectId, com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo bo) {
+            return null;
+        }
+
+        @Override
+        public void acceptProject(Long projectId, com.ruoyi.approval.domain.bo.ApprovalAcceptBo bo) {
+        }
+
+        @Override
+        public void startExpertReview(Long projectId, com.ruoyi.approval.domain.bo.ApprovalStartExpertReviewBo bo) {
+        }
+
+        @Override
+        public void submitExpertOpinion(ApprovalSubmitExpertOpinionBo bo) {
+            submitCount++;
+        }
+
+        @Override
+        public void submitReviewSummary(Long projectId, com.ruoyi.approval.domain.bo.ApprovalReviewSummaryBo bo) {
+        }
+
+        @Override
+        public void submitCorrection(Long projectId, com.ruoyi.approval.domain.bo.ApprovalCorrectionBo bo) {
+        }
+
+        @Override
+        public void submitDecision(Long projectId, com.ruoyi.approval.domain.bo.ApprovalDecisionBo bo) {
+        }
+
+        @Override
+        public void claimTask(String taskId) {
+        }
+
+        @Override
+        public TableDataInfo selectTodoTasks(ApprovalTaskQueryBo queryBo) {
+            this.query = queryBo;
+            TableDataInfo table = new TableDataInfo();
+            table.setRows(List.of(Map.of(
+                    "taskId", "task-1",
+                    "taskName", "专家可研评审",
+                    "taskDefKey", "expert_feasibility_review",
+                    "procInsId", "proc-1",
+                    "createTime", "2026-07-20 10:00:00"
+            )));
+            table.setTotal(1);
+            return table;
+        }
+
+        @Override
+        public TableDataInfo selectClaimTasks(ApprovalTaskQueryBo queryBo) {
+            return null;
+        }
+
+        @Override
+        public TableDataInfo selectDoneTasks(ApprovalTaskQueryBo queryBo) {
+            return null;
+        }
+    }
+
+    private static class EmptyWorkflowService extends CapturingWorkflowService {
+        @Override
+        public TableDataInfo selectTodoTasks(ApprovalTaskQueryBo queryBo) {
+            TableDataInfo table = new TableDataInfo();
+            table.setRows(List.of());
+            table.setTotal(0);
+            return table;
+        }
+    }
+
+    private static class CapturingProjectMapper implements ApprovalProjectMapper {
+        @Override
+        public List<ApprovalProject> selectConstructionProjectList(ApprovalProject project) {
+            return List.of();
+        }
+
+        @Override
+        public ApprovalProject selectConstructionProjectById(Long projectId, Long constructionUnitId, Long deptId) {
+            return null;
+        }
+
+        @Override
+        public ApprovalProject selectProjectById(Long projectId) {
+            return null;
+        }
+
+        @Override
+        public ApprovalProject selectProjectByProcessInstanceId(String processInstanceId) {
+            ApprovalProject project = new ApprovalProject();
+            project.setProjectId(10L);
+            project.setProjectCode("XM001");
+            project.setProjectName("测试项目");
+            project.setProjectType("INFORMATION");
+            project.setConstructionUnitName("测试建设单位");
+            project.setStatus("FEASIBILITY_REVIEW");
+            project.setStage("FEASIBILITY_REVIEW");
+            project.setMaterialCount(2);
+            return project;
+        }
+
+        @Override
+        public int insertApprovalProject(ApprovalProject project) {
+            return 0;
+        }
+
+        @Override
+        public int updateProjectWorkflow(Long projectId, String status, String stage, String processInstanceId, String currentTaskId, String updateBy) {
+            return 0;
+        }
+
+        @Override
+        public int updateProjectStatus(Long projectId, String status, String stage, String currentTaskId, String approvalResult, String approvalComment, String updateBy) {
+            return 0;
+        }
+    }
+
+    private static class CapturingMaterialMapper implements ApprovalProjectMaterialMapper {
+        @Override
+        public List<ApprovalProjectMaterial> selectMaterialsByProjectId(Long projectId) {
+            ApprovalProjectMaterial material = new ApprovalProjectMaterial();
+            material.setMaterialId(1L);
+            material.setMaterialType("PROPOSAL");
+            material.setMaterialName("项目建议书.pdf");
+            material.setUploadedTime(new Date(0));
+            return List.of(material);
+        }
+
+        @Override
+        public int insertProjectMaterial(ApprovalProjectMaterial material) {
+            return 0;
+        }
+    }
+
+    private static class CapturingOpinionMapper implements ApprovalReviewOpinionMapper {
+        int count;
+
+        @Override
+        public int insertReviewOpinion(ApprovalReviewOpinion opinion) {
+            return 0;
+        }
+
+        @Override
+        public int countByTaskId(String taskId) {
+            return count;
+        }
+    }
+}

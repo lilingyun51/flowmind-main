@@ -34,4 +34,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{updateTime}
         )
     </insert>
+
+    <select id="countByTaskId" resultType="int">
+        SELECT COUNT(1)
+        FROM approval_review_opinion
+        WHERE task_id = #{taskId}
+    </select>
 </mapper>

@@ -8,6 +8,7 @@ public final class ApprovalWorkflowConstants {
     }
 
     public static final String PROCESS_KEY = "approval_project_init";
+    public static final String ROLE_EXPERT = "DigitProj-Expert";
 
     public static final String VAR_PROJECT_ID = "projectId";
     public static final String VAR_PROJECT_CODE = "projectCode";

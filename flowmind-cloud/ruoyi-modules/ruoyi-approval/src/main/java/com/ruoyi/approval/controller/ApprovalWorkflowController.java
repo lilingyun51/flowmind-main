@@ -69,6 +69,12 @@ public class ApprovalWorkflowController {
         return approvalWorkflowService.selectTodoTasks(queryBo);
     }
 
+    @RequiresPermissions("DigitProj-Management:todo:list")
+    @GetMapping("/management/todos")
+    public TableDataInfo managementTodoList(ApprovalTaskQueryBo queryBo) {
+        return approvalWorkflowService.selectTodoTasks(queryBo);
+    }
+
     @GetMapping("/workflow/claim")
     public TableDataInfo claimList(ApprovalTaskQueryBo queryBo) {
         return approvalWorkflowService.selectClaimTasks(queryBo);

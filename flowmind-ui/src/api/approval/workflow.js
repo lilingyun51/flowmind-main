@@ -71,6 +71,14 @@ export function listApprovalTodo(query) {
   })
 }
 
+export function listManagementTodos(query) {
+  return request({
+    url: '/approval-api/management/todos',
+    method: 'get',
+    params: query
+  })
+}
+
 export function listApprovalClaim(query) {
   return request({
     url: '/approval-api/workflow/claim',

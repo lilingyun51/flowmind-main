@@ -181,6 +181,11 @@ class ExpertReviewTaskServiceImplTest {
         }
 
         @Override
+        public int updateConstructionProjectDraft(ApprovalProject project) {
+            return 0;
+        }
+
+        @Override
         public int updateProjectWorkflow(Long projectId, String status, String stage, String processInstanceId, String currentTaskId, String updateBy) {
             return 0;
         }

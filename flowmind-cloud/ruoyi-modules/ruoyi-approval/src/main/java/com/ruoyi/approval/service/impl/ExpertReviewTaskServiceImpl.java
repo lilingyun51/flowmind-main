@@ -61,6 +61,9 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
 
     @Override
     public ExpertReviewTaskVo selectExpertReviewTaskByTaskId(String taskId) {
+        if (reviewOpinionMapper.countByTaskId(taskId) > 0) {
+            throw new ServiceException("Review task opinion has already been submitted");
+        }
         ExpertReviewTaskVo task = requireCurrentExpertTask(taskId);
         task.setMaterials(buildMaterials(task.getProjectId()));
         task.setMaterialCount(task.getMaterials().size());
@@ -105,6 +108,10 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
 
         for (Object row : todoTable.getRows()) {
             if (!isExpertTask(row)) {
+                continue;
+            }
+            String taskId = field(row, "taskId");
+            if (StringUtils.isBlank(taskId) || reviewOpinionMapper.countByTaskId(taskId) > 0) {
                 continue;
             }
             String processInstanceId = field(row, "procInsId", "processInstanceId");

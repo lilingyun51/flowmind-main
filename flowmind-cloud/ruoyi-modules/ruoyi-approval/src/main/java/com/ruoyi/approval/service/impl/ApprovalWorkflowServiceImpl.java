@@ -35,6 +35,9 @@ import java.util.Set;
 
 @Service
 public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
+    private static final int CURRENT_TASK_WAIT_ATTEMPTS = 5;
+    private static final long CURRENT_TASK_WAIT_INTERVAL_MS = 100L;
+
     private final ApprovalProjectMapper projectMapper;
     private final ApprovalReviewOpinionMapper reviewOpinionMapper;
     private final ApprovalWorkflowMapper workflowMapper;
@@ -273,7 +276,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
 
     private ApprovalRuntimeTaskVo waitForCurrentTask(String processInstanceId, String completedTaskId) {
         ApprovalRuntimeTaskVo currentTask = null;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < CURRENT_TASK_WAIT_ATTEMPTS; i++) {
             currentTask = StringUtils.isBlank(completedTaskId)
                     ? workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId)
                     : workflowMapper.selectCurrentTaskAfterCompleted(processInstanceId, completedTaskId);
@@ -281,7 +284,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
                 return currentTask;
             }
             try {
-                Thread.sleep(100L);
+                Thread.sleep(CURRENT_TASK_WAIT_INTERVAL_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return null;

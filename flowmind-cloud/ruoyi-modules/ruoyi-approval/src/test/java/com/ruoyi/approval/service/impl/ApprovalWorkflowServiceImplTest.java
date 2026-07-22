@@ -2,26 +2,34 @@ package com.ruoyi.approval.service.impl;
 
 import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
 import com.ruoyi.approval.domain.ApprovalProject;
+import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
 import com.ruoyi.approval.domain.bo.ApprovalStartExpertReviewBo;
+import com.ruoyi.approval.domain.vo.ApprovalRuntimeTaskVo;
 import com.ruoyi.approval.feign.RemoteFlowableService;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.mapper.ApprovalWorkflowMapper;
+import com.ruoyi.common.core.context.SecurityContextHolder;
 import com.ruoyi.common.core.constant.UserConstants;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.system.api.RemoteUserService;
 import com.ruoyi.system.api.domain.SysRole;
 import com.ruoyi.system.api.domain.SysUser;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ApprovalWorkflowServiceImplTest {
@@ -37,6 +45,39 @@ class ApprovalWorkflowServiceImplTest {
             workflowMapper,
             remoteFlowableService,
             remoteUserService);
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.remove();
+    }
+
+    @Test
+    void submitProjectWaitsBrieflyForGeneratedManagementTaskBeforeUpdatingProject() {
+        SecurityContextHolder.setUserId("101");
+        SecurityContextHolder.setUserName("DigitProj-ConsUnit");
+        ApprovalProject project = project(ApprovalWorkflowConstants.STATUS_DRAFT);
+        project.setProjectCode("XM001");
+        project.setProjectName("测试项目");
+        project.setProcessInstanceId(null);
+        when(projectMapper.selectProjectById(1L)).thenReturn(project);
+
+        Map<String, Object> startData = new HashMap<>();
+        startData.put("processInstanceId", "proc-1");
+        when(remoteFlowableService.startByKey(eq(ApprovalWorkflowConstants.PROCESS_KEY), org.mockito.ArgumentMatchers.anyMap()))
+                .thenReturn(R.ok(startData));
+        when(workflowMapper.selectCurrentTaskByProcessInstanceId("proc-1"))
+                .thenReturn(null, runtimeTask("task-management-1", "proc-1"));
+
+        service.submitProject(1L, new ApprovalSubmitProjectBo());
+
+        verify(projectMapper).updateProjectWorkflow(
+                eq(1L),
+                eq(ApprovalWorkflowConstants.STATUS_SUBMITTED),
+                eq(ApprovalWorkflowConstants.STATUS_SUBMITTED),
+                eq("proc-1"),
+                eq("task-management-1"),
+                eq("DigitProj-ConsUnit"));
+    }
 
     @Test
     void startExpertReviewRejectsRepeatedUnfinishedStage() {
@@ -63,6 +104,14 @@ class ApprovalWorkflowServiceImplTest {
         project.setProcessInstanceId("proc-1");
         project.setStatus(status);
         return project;
+    }
+
+    private ApprovalRuntimeTaskVo runtimeTask(String taskId, String processInstanceId) {
+        ApprovalRuntimeTaskVo task = new ApprovalRuntimeTaskVo();
+        task.setTaskId(taskId);
+        task.setProcessInstanceId(processInstanceId);
+        task.setTaskDefKey("management_accept");
+        return task;
     }
 
     private ApprovalStartExpertReviewBo startBo(String stage, Long expertUserId) {

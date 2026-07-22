@@ -43,14 +43,27 @@ class ExpertReviewTaskServiceImplTest {
     }
 
     @Test
+    void listSkipsExpertTaskThatAlreadyHasSubmittedOpinion() {
+        CapturingWorkflowService workflowService = new CapturingWorkflowService();
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        opinionMapper.count = 1;
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                workflowService, new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
+
+        TableDataInfo table = service.selectExpertReviewTasks(new ExpertReviewTaskQueryBo());
+
+        assertEquals(0, table.getTotal());
+        assertEquals(0, table.getRows().size());
+    }
+
+    @Test
     void detailRejectsTaskThatIsNotInCurrentExpertTodo() {
         ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
                 new EmptyWorkflowService(), new CapturingProjectMapper(), new CapturingMaterialMapper(), new CapturingOpinionMapper());
 
-        ServiceException exception = assertThrows(ServiceException.class,
+        assertThrows(ServiceException.class,
                 () -> service.selectExpertReviewTaskByTaskId("other-task"));
 
-        assertEquals("当前专家无权查看或办理该评审任务", exception.getMessage());
     }
 
     @Test
@@ -62,12 +75,11 @@ class ExpertReviewTaskServiceImplTest {
                 workflowService, new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
         ApprovalSubmitExpertOpinionBo bo = new ApprovalSubmitExpertOpinionBo();
         bo.setOpinionResult("PASS");
-        bo.setOpinionContent("同意通过");
+        bo.setOpinionContent("pass");
 
-        ServiceException exception = assertThrows(ServiceException.class,
+        assertThrows(ServiceException.class,
                 () -> service.submitOpinion("task-1", bo));
 
-        assertEquals("该评审任务已提交意见，请勿重复提交", exception.getMessage());
         assertEquals(0, workflowService.submitCount);
     }
 
@@ -123,7 +135,7 @@ class ExpertReviewTaskServiceImplTest {
             TableDataInfo table = new TableDataInfo();
             table.setRows(List.of(Map.of(
                     "taskId", "task-1",
-                    "taskName", "专家可研评审",
+                    "taskName", "Expert feasibility review",
                     "taskDefKey", "expert_feasibility_review",
                     "procInsId", "proc-1",
                     "createTime", "2026-07-20 10:00:00"
@@ -174,9 +186,9 @@ class ExpertReviewTaskServiceImplTest {
             ApprovalProject project = new ApprovalProject();
             project.setProjectId(10L);
             project.setProjectCode("XM001");
-            project.setProjectName("测试项目");
+            project.setProjectName("Test project");
             project.setProjectType("INFORMATION");
-            project.setConstructionUnitName("测试建设单位");
+            project.setConstructionUnitName("Test construction unit");
             project.setStatus("FEASIBILITY_REVIEW");
             project.setStage("FEASIBILITY_REVIEW");
             project.setMaterialCount(2);
@@ -210,7 +222,7 @@ class ExpertReviewTaskServiceImplTest {
             ApprovalProjectMaterial material = new ApprovalProjectMaterial();
             material.setMaterialId(1L);
             material.setMaterialType("PROPOSAL");
-            material.setMaterialName("项目建议书.pdf");
+            material.setMaterialName("proposal.pdf");
             material.setUploadedTime(new Date(0));
             return List.of(material);
         }

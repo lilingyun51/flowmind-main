@@ -11,4 +11,8 @@ public interface IExpertReviewTaskService {
     ExpertReviewTaskVo selectExpertReviewTaskByTaskId(String taskId);
 
     void submitOpinion(String taskId, ApprovalSubmitExpertOpinionBo bo);
+
+    TableDataInfo selectExpertReviewHistory(ExpertReviewTaskQueryBo queryBo);
+
+    ExpertReviewTaskVo selectExpertReviewHistoryByOpinionId(Long opinionId);
 }

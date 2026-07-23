@@ -3,6 +3,7 @@ package com.ruoyi.approval.service.impl;
 import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalProjectMaterial;
+import com.ruoyi.approval.domain.ApprovalReviewOpinion;
 import com.ruoyi.approval.domain.bo.ApprovalSubmitExpertOpinionBo;
 import com.ruoyi.approval.domain.bo.ApprovalTaskQueryBo;
 import com.ruoyi.approval.domain.bo.ExpertReviewTaskQueryBo;
@@ -15,6 +16,7 @@ import com.ruoyi.approval.service.IExpertReviewTaskService;
 import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.core.utils.StringUtils;
 import com.ruoyi.common.core.web.page.TableDataInfo;
+import com.ruoyi.common.security.utils.SecurityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,6 +95,52 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
         }
 
         approvalWorkflowService.submitExpertOpinion(bo);
+    }
+
+    @Override
+    public TableDataInfo selectExpertReviewHistory(ExpertReviewTaskQueryBo queryBo) {
+        List<ExpertReviewTaskVo> allHistory = selectCurrentExpertHistory();
+        List<ExpertReviewTaskVo> filtered = filterTasks(allHistory, queryBo);
+        List<ExpertReviewTaskVo> pageRows = page(filtered, queryBo);
+        TableDataInfo table = new TableDataInfo();
+        table.setCode(200);
+        table.setMsg("查询成功");
+        table.setRows(pageRows);
+        table.setTotal(filtered.size());
+        return table;
+    }
+
+    @Override
+    public ExpertReviewTaskVo selectExpertReviewHistoryByOpinionId(Long opinionId) {
+        if (opinionId == null) {
+            throw new ServiceException("意见ID不能为空");
+        }
+        ApprovalReviewOpinion opinion = reviewOpinionMapper.selectHistoryByOpinionIdAndExpertUserId(opinionId, currentExpertUserId());
+        if (opinion == null) {
+            throw new ServiceException("历史办理不存在或无权查看");
+        }
+        ExpertReviewTaskVo history = buildHistory(opinion);
+        if (history == null) {
+            throw new ServiceException("历史办理关联项目不存在");
+        }
+        history.setMaterials(buildMaterials(history.getProjectId()));
+        history.setMaterialCount(history.getMaterials().size());
+        return history;
+    }
+
+    private List<ExpertReviewTaskVo> selectCurrentExpertHistory() {
+        List<ApprovalReviewOpinion> opinions = reviewOpinionMapper.selectHistoryByExpertUserId(currentExpertUserId());
+        List<ExpertReviewTaskVo> history = new ArrayList<>();
+        if (opinions == null) {
+            return history;
+        }
+        for (ApprovalReviewOpinion opinion : opinions) {
+            ExpertReviewTaskVo vo = buildHistory(opinion);
+            if (vo != null) {
+                history.add(vo);
+            }
+        }
+        return history;
     }
 
     private List<ExpertReviewTaskVo> selectCurrentExpertReviewTasks() {
@@ -178,6 +226,37 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
         return materialVos;
     }
 
+    private ExpertReviewTaskVo buildHistory(ApprovalReviewOpinion opinion) {
+        if (opinion == null || opinion.getProjectId() == null) {
+            return null;
+        }
+        ApprovalProject project = projectMapper.selectProjectById(opinion.getProjectId());
+        if (project == null) {
+            return null;
+        }
+
+        ExpertReviewTaskVo history = new ExpertReviewTaskVo();
+        history.setOpinionId(opinion.getOpinionId());
+        history.setTaskId(opinion.getTaskId());
+        history.setProcessInstanceId(opinion.getProcessInstanceId());
+        history.setProjectId(project.getProjectId());
+        history.setProjectCode(project.getProjectCode());
+        history.setProjectName(project.getProjectName());
+        history.setProjectType(project.getProjectType());
+        history.setConstructionUnitName(project.getConstructionUnitName());
+        history.setStage(normalizeReviewStage(opinion.getStage()));
+        history.setStatus(project.getStatus());
+        history.setMaterialCount(project.getMaterialCount() == null ? 0 : project.getMaterialCount());
+        history.setApprovalResult(project.getApprovalResult());
+        history.setApprovalComment(project.getApprovalComment());
+        history.setOpinionResult(opinion.getOpinionResult());
+        history.setOpinionContent(opinion.getOpinionContent());
+        history.setExpertUserName(opinion.getExpertUserName());
+        history.setSubmittedTime(formatDate(opinion.getSubmittedTime()));
+        history.setCreateTime(formatDate(opinion.getSubmittedTime()));
+        return history;
+    }
+
     private List<ExpertReviewTaskVo> filterTasks(List<ExpertReviewTaskVo> tasks, ExpertReviewTaskQueryBo queryBo) {
         if (queryBo == null) {
             return tasks;
@@ -257,5 +336,13 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
             return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format((Date) value);
         }
         return String.valueOf(value);
+    }
+
+    private Long currentExpertUserId() {
+        Long userId = SecurityUtils.getUserId();
+        if (userId == null || userId <= 0) {
+            throw new ServiceException("无法获取当前专家用户");
+        }
+        return userId;
     }
 }

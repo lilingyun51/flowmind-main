@@ -3,6 +3,23 @@
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper">
+    <resultMap id="ApprovalReviewOpinionResult" type="com.ruoyi.approval.domain.ApprovalReviewOpinion">
+        <id property="opinionId" column="opinion_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="processInstanceId" column="process_instance_id"/>
+        <result property="stage" column="stage"/>
+        <result property="expertUserId" column="expert_user_id"/>
+        <result property="expertUserName" column="expert_user_name"/>
+        <result property="opinionResult" column="opinion_result"/>
+        <result property="opinionContent" column="opinion_content"/>
+        <result property="submittedTime" column="submitted_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
     <insert id="insertReviewOpinion" useGeneratedKeys="true" keyProperty="opinionId">
         INSERT INTO approval_review_opinion (
             project_id,
@@ -39,5 +56,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT COUNT(1)
         FROM approval_review_opinion
         WHERE task_id = #{taskId}
+    </select>
+
+    <select id="selectHistoryByExpertUserId" resultMap="ApprovalReviewOpinionResult">
+        SELECT opinion_id, project_id, task_id, process_instance_id, stage,
+               expert_user_id, expert_user_name, opinion_result, opinion_content,
+               submitted_time, create_by, create_time, update_by, update_time
+        FROM approval_review_opinion
+        WHERE expert_user_id = #{expertUserId}
+        ORDER BY submitted_time DESC, opinion_id DESC
+    </select>
+
+    <select id="selectHistoryByOpinionIdAndExpertUserId" resultMap="ApprovalReviewOpinionResult">
+        SELECT opinion_id, project_id, task_id, process_instance_id, stage,
+               expert_user_id, expert_user_name, opinion_result, opinion_content,
+               submitted_time, create_by, create_time, update_by, update_time
+        FROM approval_review_opinion
+        WHERE opinion_id = #{opinionId}
+          AND expert_user_id = #{expertUserId}
+        LIMIT 1
     </select>
 </mapper>

@@ -23,6 +23,11 @@ public class ExpertReviewTaskVo
     private String dueTime;
     private String approvalResult;
     private String approvalComment;
+    private Long opinionId;
+    private String opinionResult;
+    private String opinionContent;
+    private String expertUserName;
+    private String submittedTime;
     private List<MaterialVo> materials;
 
     public String getTaskId()
@@ -183,6 +188,56 @@ public class ExpertReviewTaskVo
     public void setApprovalComment(String approvalComment)
     {
         this.approvalComment = approvalComment;
+    }
+
+    public Long getOpinionId()
+    {
+        return opinionId;
+    }
+
+    public void setOpinionId(Long opinionId)
+    {
+        this.opinionId = opinionId;
+    }
+
+    public String getOpinionResult()
+    {
+        return opinionResult;
+    }
+
+    public void setOpinionResult(String opinionResult)
+    {
+        this.opinionResult = opinionResult;
+    }
+
+    public String getOpinionContent()
+    {
+        return opinionContent;
+    }
+
+    public void setOpinionContent(String opinionContent)
+    {
+        this.opinionContent = opinionContent;
+    }
+
+    public String getExpertUserName()
+    {
+        return expertUserName;
+    }
+
+    public void setExpertUserName(String expertUserName)
+    {
+        this.expertUserName = expertUserName;
+    }
+
+    public String getSubmittedTime()
+    {
+        return submittedTime;
+    }
+
+    public void setSubmittedTime(String submittedTime)
+    {
+        this.submittedTime = submittedTime;
     }
 
     public List<MaterialVo> getMaterials()

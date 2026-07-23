@@ -22,3 +22,18 @@ export function submitExpertReviewOpinion(taskId, data) {
     data
   })
 }
+
+export function listExpertReviewHistory(query) {
+  return request({
+    url: '/approval-api/expert/history',
+    method: 'get',
+    params: query
+  })
+}
+
+export function getExpertReviewHistoryDetail(opinionId) {
+  return request({
+    url: '/approval-api/expert/history/' + opinionId,
+    method: 'get'
+  })
+}

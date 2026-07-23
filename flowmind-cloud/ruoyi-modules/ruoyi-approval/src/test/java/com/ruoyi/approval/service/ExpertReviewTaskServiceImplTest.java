@@ -14,8 +14,10 @@ import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.service.impl.ExpertReviewTaskServiceImpl;
+import com.ruoyi.common.core.context.SecurityContextHolder;
 import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.core.web.page.TableDataInfo;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Date;
@@ -26,6 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ExpertReviewTaskServiceImplTest {
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.remove();
+    }
 
     @Test
     void listUsesCurrentExpertFlowableTodoAndMapsProject() {
@@ -91,6 +98,41 @@ class ExpertReviewTaskServiceImplTest {
                 () -> ApprovalSubmitExpertOpinionBo.class.getDeclaredField("result"));
         assertThrows(NoSuchFieldException.class,
                 () -> ApprovalSubmitExpertOpinionBo.class.getDeclaredField("opinion"));
+    }
+
+    @Test
+    void historyListUsesCurrentExpertOpinionsAndMapsProjectFinalStatus() {
+        SecurityContextHolder.setUserId("102");
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                new EmptyWorkflowService(), new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
+        ExpertReviewTaskQueryBo queryBo = new ExpertReviewTaskQueryBo();
+
+        TableDataInfo table = service.selectExpertReviewHistory(queryBo);
+
+        assertEquals(1, table.getTotal());
+        assertEquals(102L, opinionMapper.historyExpertUserId);
+        ExpertReviewTaskVo history = (ExpertReviewTaskVo) table.getRows().get(0);
+        assertEquals(10L, history.getProjectId());
+        assertEquals("FEASIBILITY", history.getStage());
+        assertEquals("APPROVED", history.getStatus());
+        assertEquals("PASS", history.getOpinionResult());
+        assertEquals("agree", history.getOpinionContent());
+    }
+
+    @Test
+    void historyDetailRejectsOtherExpertOpinionAndIncludesMaterials() {
+        SecurityContextHolder.setUserId("102");
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                new EmptyWorkflowService(), new CapturingProjectMapper(), new CapturingMaterialMapper(), opinionMapper);
+
+        ExpertReviewTaskVo detail = service.selectExpertReviewHistoryByOpinionId(200L);
+
+        assertEquals(200L, opinionMapper.detailOpinionId);
+        assertEquals(102L, opinionMapper.detailExpertUserId);
+        assertEquals("agree", detail.getOpinionContent());
+        assertEquals(1, detail.getMaterials().size());
     }
 
     private static class CapturingWorkflowService implements IApprovalWorkflowService {
@@ -180,7 +222,18 @@ class ExpertReviewTaskServiceImplTest {
 
         @Override
         public ApprovalProject selectProjectById(Long projectId) {
-            return null;
+            ApprovalProject project = new ApprovalProject();
+            project.setProjectId(projectId);
+            project.setProjectCode("XM001");
+            project.setProjectName("Test project");
+            project.setProjectType("INFORMATION");
+            project.setConstructionUnitName("Test construction unit");
+            project.setStatus("APPROVED");
+            project.setStage("FINAL_DECISION");
+            project.setApprovalResult("APPROVE");
+            project.setApprovalComment("approved");
+            project.setMaterialCount(1);
+            return project;
         }
 
         @Override
@@ -242,6 +295,9 @@ class ExpertReviewTaskServiceImplTest {
 
     private static class CapturingOpinionMapper implements ApprovalReviewOpinionMapper {
         int count;
+        Long historyExpertUserId;
+        Long detailOpinionId;
+        Long detailExpertUserId;
 
         @Override
         public int insertReviewOpinion(ApprovalReviewOpinion opinion) {
@@ -251,6 +307,34 @@ class ExpertReviewTaskServiceImplTest {
         @Override
         public int countByTaskId(String taskId) {
             return count;
+        }
+
+        @Override
+        public List<ApprovalReviewOpinion> selectHistoryByExpertUserId(Long expertUserId) {
+            historyExpertUserId = expertUserId;
+            return List.of(historyOpinion());
+        }
+
+        @Override
+        public ApprovalReviewOpinion selectHistoryByOpinionIdAndExpertUserId(Long opinionId, Long expertUserId) {
+            detailOpinionId = opinionId;
+            detailExpertUserId = expertUserId;
+            return historyOpinion();
+        }
+
+        private ApprovalReviewOpinion historyOpinion() {
+            ApprovalReviewOpinion opinion = new ApprovalReviewOpinion();
+            opinion.setOpinionId(200L);
+            opinion.setProjectId(10L);
+            opinion.setTaskId("task-done-1");
+            opinion.setProcessInstanceId("proc-1");
+            opinion.setStage("FEASIBILITY");
+            opinion.setExpertUserId(102L);
+            opinion.setExpertUserName("DigitProj-Expert");
+            opinion.setOpinionResult("PASS");
+            opinion.setOpinionContent("agree");
+            opinion.setSubmittedTime(new Date(0));
+            return opinion;
         }
     }
 }

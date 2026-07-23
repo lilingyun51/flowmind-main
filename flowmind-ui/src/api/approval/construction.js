@@ -40,3 +40,26 @@ export function submitConstructionProject(projectId, data) {
     data
   })
 }
+
+export function listConstructionNotices(query) {
+  return request({
+    url: '/approval-api/construction/notices',
+    method: 'get',
+    params: query
+  })
+}
+
+export function readConstructionNotice(noticeId) {
+  return request({
+    url: '/approval-api/construction/notices/' + noticeId + '/read',
+    method: 'put'
+  })
+}
+
+export function listConstructionDocuments(query) {
+  return request({
+    url: '/approval-api/construction/documents',
+    method: 'get',
+    params: query
+  })
+}

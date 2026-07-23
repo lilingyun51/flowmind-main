@@ -19,6 +19,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="delFlag" column="del_flag"/>
     </resultMap>
 
+    <resultMap id="ConstructionDocumentResult" type="com.ruoyi.approval.domain.vo.ConstructionDocumentVo">
+        <id property="materialId" column="material_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectCode" column="project_code"/>
+        <result property="projectName" column="project_name"/>
+        <result property="projectStatus" column="project_status"/>
+        <result property="projectStage" column="project_stage"/>
+        <result property="materialType" column="material_type"/>
+        <result property="materialName" column="material_name"/>
+        <result property="fileId" column="file_id"/>
+        <result property="fileName" column="file_name"/>
+        <result property="fileUrl" column="file_url"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="versionNo" column="version_no"/>
+        <result property="stage" column="stage"/>
+        <result property="uploadedBy" column="uploaded_by"/>
+        <result property="uploadedTime" column="uploaded_time"/>
+    </resultMap>
+
     <select id="selectMaterialsByProjectId" resultMap="ApprovalProjectMaterialResult">
         SELECT material_id,
                project_id,
@@ -48,4 +67,45 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{fileSize}, #{versionNo}, #{stage}, #{uploadedBy}, #{uploadedTime}, #{delFlag}
         )
     </insert>
+
+    <select id="selectConstructionDocuments" parameterType="com.ruoyi.approval.domain.bo.ConstructionDocumentQueryBo" resultMap="ConstructionDocumentResult">
+        SELECT m.material_id,
+               m.project_id,
+               p.project_code,
+               p.project_name,
+               p.status AS project_status,
+               p.stage AS project_stage,
+               m.material_type,
+               m.material_name,
+               m.file_id,
+               m.file_name,
+               m.file_url,
+               m.file_size,
+               m.version_no,
+               m.stage,
+               m.uploaded_by,
+               m.uploaded_time
+        FROM approval_project_material m
+        INNER JOIN approval_project p
+                ON p.project_id = m.project_id
+               AND p.del_flag = '0'
+        <where>
+            m.del_flag = '0'
+            AND (p.construction_unit_id = #{constructionUnitId}
+                <if test="deptId != null"> OR p.dept_id = #{deptId}</if>)
+            <if test="projectId != null">
+                AND p.project_id = #{projectId}
+            </if>
+            <if test="projectName != null and projectName != ''">
+                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+            </if>
+            <if test="materialType != null and materialType != ''">
+                AND m.material_type = #{materialType}
+            </if>
+            <if test="versionNo != null">
+                AND m.version_no = #{versionNo}
+            </if>
+        </where>
+        ORDER BY p.create_time DESC, m.uploaded_time DESC, m.material_id DESC
+    </select>
 </mapper>

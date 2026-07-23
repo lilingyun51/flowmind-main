@@ -2,8 +2,10 @@ package com.ruoyi.approval.service;
 
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalProjectMaterial;
+import com.ruoyi.approval.domain.bo.ConstructionDocumentQueryBo;
 import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
 import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
+import com.ruoyi.approval.domain.vo.ConstructionDocumentVo;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
 import com.ruoyi.approval.service.impl.ConstructionProjectServiceImpl;
@@ -58,6 +60,24 @@ class ConstructionProjectServiceImplTest {
         assertEquals(10L, materialMapper.inserted.getProjectId());
         assertEquals(1, materialMapper.inserted.getVersionNo());
         assertEquals("DigitProj-ConsUnit", materialMapper.inserted.getUploadedBy());
+    }
+
+    @Test
+    void listConstructionDocumentsAppliesCurrentUnitScope() {
+        CapturingMaterialMapper materialMapper = new CapturingMaterialMapper();
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(new CapturingProjectMapper(), materialMapper, null);
+        ConstructionDocumentQueryBo query = new ConstructionDocumentQueryBo();
+        query.setProjectName("Bridge");
+        query.setMaterialType("FEASIBILITY");
+        query.setVersionNo(2);
+
+        service.selectConstructionDocuments(query, 101L, 100L);
+
+        assertEquals(101L, materialMapper.documentQuery.getConstructionUnitId());
+        assertEquals(100L, materialMapper.documentQuery.getDeptId());
+        assertEquals("Bridge", materialMapper.documentQuery.getProjectName());
+        assertEquals("FEASIBILITY", materialMapper.documentQuery.getMaterialType());
+        assertEquals(2, materialMapper.documentQuery.getVersionNo());
     }
 
     @Test
@@ -172,6 +192,7 @@ class ConstructionProjectServiceImplTest {
 
     private static class CapturingMaterialMapper implements ApprovalProjectMaterialMapper {
         ApprovalProjectMaterial inserted;
+        ConstructionDocumentQueryBo documentQuery;
 
         @Override
         public List<ApprovalProjectMaterial> selectMaterialsByProjectId(Long projectId) {
@@ -183,6 +204,12 @@ class ConstructionProjectServiceImplTest {
             this.inserted = material;
             material.setMaterialId(1L);
             return 1;
+        }
+
+        @Override
+        public List<ConstructionDocumentVo> selectConstructionDocuments(ConstructionDocumentQueryBo queryBo) {
+            this.documentQuery = queryBo;
+            return List.of();
         }
     }
 

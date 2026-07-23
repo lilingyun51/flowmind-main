@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.approval.mapper.ApprovalNoticeMapper">
+    <resultMap id="ApprovalNoticeResult" type="com.ruoyi.approval.domain.ApprovalNotice">
+        <id property="noticeId" column="notice_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="receiverUserId" column="receiver_user_id"/>
+        <result property="receiverUserName" column="receiver_user_name"/>
+        <result property="noticeType" column="notice_type"/>
+        <result property="noticeTitle" column="notice_title"/>
+        <result property="noticeContent" column="notice_content"/>
+        <result property="readStatus" column="read_status"/>
+        <result property="readTime" column="read_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="projectCode" column="project_code"/>
+        <result property="projectName" column="project_name"/>
+    </resultMap>
+
+    <select id="selectConstructionNotices" parameterType="com.ruoyi.approval.domain.ApprovalNotice" resultMap="ApprovalNoticeResult">
+        SELECT n.notice_id,
+               n.project_id,
+               n.receiver_user_id,
+               n.receiver_user_name,
+               n.notice_type,
+               n.notice_title,
+               n.notice_content,
+               n.read_status,
+               n.read_time,
+               n.create_by,
+               n.create_time,
+               p.project_code,
+               p.project_name
+        FROM approval_notice n
+        LEFT JOIN approval_project p ON p.project_id = n.project_id AND p.del_flag = '0'
+        <where>
+            n.receiver_user_id = #{receiverUserId}
+            <if test="noticeType != null and noticeType != ''">
+                AND n.notice_type = #{noticeType}
+            </if>
+            <if test="readStatus != null and readStatus != ''">
+                AND n.read_status = #{readStatus}
+            </if>
+            <if test="projectName != null and projectName != ''">
+                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+            </if>
+        </where>
+        ORDER BY n.create_time DESC, n.notice_id DESC
+    </select>
+
+    <update id="updateNoticeReadStatus">
+        UPDATE approval_notice
+        SET read_status = '1',
+            read_time = NOW()
+        WHERE notice_id = #{noticeId}
+          AND receiver_user_id = #{receiverUserId}
+          AND read_status = '0'
+    </update>
+</mapper>

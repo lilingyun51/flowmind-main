@@ -118,11 +118,20 @@ class ExpertReviewTaskServiceImplTest {
         }
 
         @Override
+        public void returnProject(Long projectId, com.ruoyi.approval.domain.bo.ApprovalReviewSummaryBo bo) {
+        }
+
+        @Override
         public void submitCorrection(Long projectId, com.ruoyi.approval.domain.bo.ApprovalCorrectionBo bo) {
         }
 
         @Override
         public void submitDecision(Long projectId, com.ruoyi.approval.domain.bo.ApprovalDecisionBo bo) {
+        }
+
+        @Override
+        public List<ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
+            return List.of();
         }
 
         @Override
@@ -244,6 +253,11 @@ class ExpertReviewTaskServiceImplTest {
         @Override
         public int countByTaskId(String taskId) {
             return count;
+        }
+
+        @Override
+        public List<ApprovalReviewOpinion> selectByProjectId(Long projectId, String stage) {
+            return List.of();
         }
     }
 }

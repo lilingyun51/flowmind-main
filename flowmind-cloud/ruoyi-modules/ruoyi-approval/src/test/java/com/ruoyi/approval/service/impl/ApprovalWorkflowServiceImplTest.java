@@ -6,6 +6,7 @@ import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
 import com.ruoyi.approval.domain.bo.ApprovalStartExpertReviewBo;
 import com.ruoyi.approval.domain.vo.ApprovalRuntimeTaskVo;
 import com.ruoyi.approval.feign.RemoteFlowableService;
+import com.ruoyi.approval.mapper.ApprovalNoticeMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.mapper.ApprovalWorkflowMapper;
@@ -36,12 +37,14 @@ class ApprovalWorkflowServiceImplTest {
 
     private final ApprovalProjectMapper projectMapper = mock(ApprovalProjectMapper.class);
     private final ApprovalReviewOpinionMapper reviewOpinionMapper = mock(ApprovalReviewOpinionMapper.class);
+    private final ApprovalNoticeMapper noticeMapper = mock(ApprovalNoticeMapper.class);
     private final ApprovalWorkflowMapper workflowMapper = mock(ApprovalWorkflowMapper.class);
     private final RemoteFlowableService remoteFlowableService = mock(RemoteFlowableService.class);
     private final RemoteUserService remoteUserService = mock(RemoteUserService.class);
     private final ApprovalWorkflowServiceImpl service = new ApprovalWorkflowServiceImpl(
             projectMapper,
             reviewOpinionMapper,
+            noticeMapper,
             workflowMapper,
             remoteFlowableService,
             remoteUserService);

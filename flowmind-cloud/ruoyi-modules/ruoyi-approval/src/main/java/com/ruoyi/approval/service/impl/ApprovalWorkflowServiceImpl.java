@@ -1,6 +1,7 @@
 package com.ruoyi.approval.service.impl;
 
 import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
+import com.ruoyi.approval.domain.ApprovalNotice;
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalReviewOpinion;
 import com.ruoyi.approval.domain.bo.*;
@@ -9,6 +10,7 @@ import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
 import com.ruoyi.approval.feign.ApprovalFlowableQuery;
 import com.ruoyi.approval.feign.ApprovalFlowableTaskBo;
 import com.ruoyi.approval.feign.RemoteFlowableService;
+import com.ruoyi.approval.mapper.ApprovalNoticeMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.mapper.ApprovalWorkflowMapper;
@@ -40,17 +42,20 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
 
     private final ApprovalProjectMapper projectMapper;
     private final ApprovalReviewOpinionMapper reviewOpinionMapper;
+    private final ApprovalNoticeMapper noticeMapper;
     private final ApprovalWorkflowMapper workflowMapper;
     private final RemoteFlowableService remoteFlowableService;
     private final RemoteUserService remoteUserService;
 
     public ApprovalWorkflowServiceImpl(ApprovalProjectMapper projectMapper,
                                        ApprovalReviewOpinionMapper reviewOpinionMapper,
+                                       ApprovalNoticeMapper noticeMapper,
                                        ApprovalWorkflowMapper workflowMapper,
                                        RemoteFlowableService remoteFlowableService,
                                        RemoteUserService remoteUserService) {
         this.projectMapper = projectMapper;
         this.reviewOpinionMapper = reviewOpinionMapper;
+        this.noticeMapper = noticeMapper;
         this.workflowMapper = workflowMapper;
         this.remoteFlowableService = remoteFlowableService;
         this.remoteUserService = remoteUserService;
@@ -190,6 +195,17 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         }
         String stage = bo.getStage() + "_SUMMARY_" + bo.getResult();
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getResult(), bo.getComment(), bo.getTaskId());
+        if (ApprovalWorkflowConstants.RESULT_RETURN.equals(bo.getResult())) {
+            createProjectNotice(project, status, noticeTitle(status), noticeContent(project, status, bo.getComment()));
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void returnProject(Long projectId, ApprovalReviewSummaryBo bo) {
+        requireText(bo.getStage(), "review stage is required");
+        bo.setResult(ApprovalWorkflowConstants.RESULT_RETURN);
+        submitReviewSummary(projectId, bo);
     }
 
     @Override
@@ -224,6 +240,13 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
 
         String status = decisionToStatus(bo.getDecision());
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, ApprovalWorkflowConstants.STAGE_FINAL_DECISION, bo.getDecision(), bo.getComment(), bo.getTaskId());
+        createProjectNotice(project, status, noticeTitle(status), noticeContent(project, status, bo.getComment()));
+    }
+
+    @Override
+    public List<ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
+        requireProject(projectId);
+        return reviewOpinionMapper.selectByProjectId(projectId, stage);
     }
 
     @Override
@@ -386,6 +409,54 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
             return ApprovalWorkflowConstants.STATUS_TERMINATED;
         }
         throw new ServiceException("不支持的决策结果：" + decision);
+    }
+
+    private void createProjectNotice(ApprovalProject project, String noticeType, String title, String content) {
+        if (project.getApplicantUserId() == null) {
+            return;
+        }
+        ApprovalNotice notice = new ApprovalNotice();
+        notice.setProjectId(project.getProjectId());
+        notice.setReceiverUserId(project.getApplicantUserId());
+        notice.setReceiverUserName(StringUtils.defaultIfBlank(project.getApplicantUserName(), project.getConstructionUnitName()));
+        notice.setNoticeType(noticeType);
+        notice.setNoticeTitle(title);
+        notice.setNoticeContent(content);
+        notice.setReadStatus("0");
+        notice.setCreateBy(currentUsername());
+        notice.setCreateTime(new Date());
+        noticeMapper.insertNotice(notice);
+    }
+
+    private String noticeTitle(String status) {
+        if (ApprovalWorkflowConstants.STATUS_APPROVED.equals(status)) {
+            return "项目已同意立项";
+        }
+        if (ApprovalWorkflowConstants.STATUS_SUSPENDED.equals(status)) {
+            return "项目已暂停";
+        }
+        if (ApprovalWorkflowConstants.STATUS_TERMINATED.equals(status)) {
+            return "项目已终止";
+        }
+        if (ApprovalWorkflowConstants.STATUS_DESIGN_RETURNED.equals(status)) {
+            return "初设评审已退回";
+        }
+        if (ApprovalWorkflowConstants.STATUS_FEASIBILITY_RETURNED.equals(status)) {
+            return "可研评审已退回";
+        }
+        return "项目状态已更新";
+    }
+
+    private String noticeContent(ApprovalProject project, String status, String comment) {
+        StringBuilder content = new StringBuilder();
+        content.append("项目【")
+                .append(StringUtils.defaultIfBlank(project.getProjectName(), String.valueOf(project.getProjectId())))
+                .append("】状态已更新为 ")
+                .append(status);
+        if (StringUtils.isNotBlank(comment)) {
+            content.append("，意见：").append(comment);
+        }
+        return content.toString();
     }
 
     private ApprovalFlowableQuery toFlowableQuery(ApprovalTaskQueryBo queryBo) {

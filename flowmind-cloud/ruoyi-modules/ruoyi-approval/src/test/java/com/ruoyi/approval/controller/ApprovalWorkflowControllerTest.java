@@ -49,11 +49,20 @@ class ApprovalWorkflowControllerTest {
         }
 
         @Override
+        public void returnProject(Long projectId, ApprovalReviewSummaryBo bo) {
+        }
+
+        @Override
         public void submitCorrection(Long projectId, ApprovalCorrectionBo bo) {
         }
 
         @Override
         public void submitDecision(Long projectId, ApprovalDecisionBo bo) {
+        }
+
+        @Override
+        public java.util.List<com.ruoyi.approval.domain.ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
+            return java.util.List.of();
         }
 
         @Override

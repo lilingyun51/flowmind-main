@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import com.ruoyi.approval.domain.vo.ApprovalManagementBoardVo;
 import com.ruoyi.approval.domain.vo.ApprovalManagementBoardVo.RecentProject;
 import com.ruoyi.approval.domain.vo.ApprovalManagementBoardVo.WarningSummary;
+import com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo;
 import com.ruoyi.approval.mapper.ApprovalManagementBoardMapper;
 import com.ruoyi.approval.service.IApprovalManagementBoardService;
 
@@ -40,6 +41,22 @@ public class ApprovalManagementBoardServiceImpl implements IApprovalManagementBo
         List<RecentProject> recentProjects = boardMapper.selectRecentProjects();
         board.setRecentProjects(recentProjects);
         return board;
+    }
+
+    @Override
+    public ApprovalManagementStatisticsVo getStatistics()
+    {
+        ApprovalManagementStatisticsVo statistics = new ApprovalManagementStatisticsVo();
+        statistics.setProjectTotal(valueOrZero(boardMapper.countProjects()));
+        statistics.setApproved(valueOrZero(boardMapper.countProjectsByStatus("APPROVED")));
+        statistics.setSuspended(valueOrZero(boardMapper.countProjectsByStatus("SUSPENDED")));
+        statistics.setTerminated(valueOrZero(boardMapper.countProjectsByStatus("TERMINATED")));
+        statistics.setReturned(valueOrZero(boardMapper.countReturnedProjects()));
+        statistics.setStatusRows(boardMapper.selectProjectCountByStatus());
+        statistics.setStageRows(boardMapper.selectProjectCountByStage());
+        statistics.setConstructionUnitRows(boardMapper.selectProjectCountByConstructionUnit());
+        statistics.setWarningRows(boardMapper.selectProjectCountByWarningLevel());
+        return statistics;
     }
 
     private Long valueOrZero(Long value)

@@ -14,4 +14,7 @@ public interface ApprovalReviewOpinionMapper {
 
     ApprovalReviewOpinion selectHistoryByOpinionIdAndExpertUserId(@Param("opinionId") Long opinionId,
                                                                   @Param("expertUserId") Long expertUserId);
+
+    List<ApprovalReviewOpinion> selectByProjectId(@Param("projectId") Long projectId,
+                                                  @Param("stage") String stage);
 }

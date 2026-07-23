@@ -8,6 +8,8 @@ import java.util.List;
 
 @Mapper
 public interface ApprovalNoticeMapper {
+    int insertNotice(ApprovalNotice notice);
+
     List<ApprovalNotice> selectConstructionNotices(ApprovalNotice notice);
 
     int updateNoticeReadStatus(@Param("noticeId") Long noticeId,

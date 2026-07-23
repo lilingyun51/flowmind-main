@@ -250,7 +250,16 @@ class ConstructionProjectServiceImplTest {
         }
 
         @Override
+        public void returnProject(Long projectId, com.ruoyi.approval.domain.bo.ApprovalReviewSummaryBo bo) {
+        }
+
+        @Override
         public void submitDecision(Long projectId, com.ruoyi.approval.domain.bo.ApprovalDecisionBo bo) {
+        }
+
+        @Override
+        public java.util.List<com.ruoyi.approval.domain.ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
+            return java.util.List.of();
         }
 
         @Override

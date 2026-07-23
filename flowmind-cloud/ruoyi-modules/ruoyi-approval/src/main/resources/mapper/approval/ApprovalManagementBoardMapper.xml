@@ -45,4 +45,36 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by create_time desc, project_id desc
         limit 10
     </select>
+
+    <select id="selectProjectCountByStatus" resultType="com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo$MetricRow">
+        select status as name, count(1) as value
+        from approval_project
+        where del_flag = '0'
+        group by status
+        order by value desc, status asc
+    </select>
+
+    <select id="selectProjectCountByStage" resultType="com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo$MetricRow">
+        select stage as name, count(1) as value
+        from approval_project
+        where del_flag = '0'
+        group by stage
+        order by value desc, stage asc
+    </select>
+
+    <select id="selectProjectCountByConstructionUnit" resultType="com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo$MetricRow">
+        select construction_unit_name as name, count(1) as value
+        from approval_project
+        where del_flag = '0'
+        group by construction_unit_name
+        order by value desc, construction_unit_name asc
+    </select>
+
+    <select id="selectProjectCountByWarningLevel" resultType="com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo$MetricRow">
+        select m.warning_level as name, count(1) as value
+        from approval_project_milestone m
+        inner join approval_project p on p.project_id = m.project_id and p.del_flag = '0'
+        group by m.warning_level
+        order by value desc, m.warning_level asc
+    </select>
 </mapper>

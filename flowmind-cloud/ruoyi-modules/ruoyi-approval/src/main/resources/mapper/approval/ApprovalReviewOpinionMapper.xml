@@ -76,4 +76,28 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           AND expert_user_id = #{expertUserId}
         LIMIT 1
     </select>
+
+    <select id="selectByProjectId" resultType="com.ruoyi.approval.domain.ApprovalReviewOpinion">
+        SELECT
+            opinion_id AS opinionId,
+            project_id AS projectId,
+            task_id AS taskId,
+            process_instance_id AS processInstanceId,
+            stage,
+            expert_user_id AS expertUserId,
+            expert_user_name AS expertUserName,
+            opinion_result AS opinionResult,
+            opinion_content AS opinionContent,
+            submitted_time AS submittedTime,
+            create_by AS createBy,
+            create_time AS createTime,
+            update_by AS updateBy,
+            update_time AS updateTime
+        FROM approval_review_opinion
+        WHERE project_id = #{projectId}
+        <if test="stage != null and stage != ''">
+            AND stage = #{stage}
+        </if>
+        ORDER BY submitted_time DESC, opinion_id DESC
+    </select>
 </mapper>

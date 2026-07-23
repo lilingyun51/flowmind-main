@@ -50,6 +50,20 @@ public class ApprovalWorkflowController {
         return R.ok();
     }
 
+    @RequiresPermissions("DigitProj-Management:review-summary:submit")
+    @GetMapping("/management/projects/{projectId}/opinions")
+    public R<?> listProjectOpinions(@PathVariable Long projectId,
+                                    @RequestParam(required = false) String stage) {
+        return R.ok(approvalWorkflowService.selectProjectOpinions(projectId, stage));
+    }
+
+    @RequiresPermissions("DigitProj-Management:review-summary:submit")
+    @PostMapping("/management/projects/{projectId}/return")
+    public R<Void> returnProject(@PathVariable Long projectId, @RequestBody ApprovalReviewSummaryBo bo) {
+        approvalWorkflowService.returnProject(projectId, bo);
+        return R.ok();
+    }
+
     @RequiresPermissions("DigitProj-Management:decision:submit")
     @PostMapping("/management/projects/{projectId}/decision")
     public R<Void> submitDecision(@PathVariable Long projectId, @RequestBody ApprovalDecisionBo bo) {

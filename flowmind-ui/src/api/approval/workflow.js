@@ -40,6 +40,22 @@ export function submitReviewSummary(projectId, data) {
   })
 }
 
+export function listProjectOpinions(projectId, params) {
+  return request({
+    url: `/approval-api/management/projects/${projectId}/opinions`,
+    method: 'get',
+    params
+  })
+}
+
+export function returnProject(projectId, data) {
+  return request({
+    url: `/approval-api/management/projects/${projectId}/return`,
+    method: 'post',
+    data
+  })
+}
+
 export function submitManagementDecision(projectId, data) {
   return request({
     url: `/approval-api/management/projects/${projectId}/decision`,

@@ -19,6 +19,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="projectName" column="project_name"/>
     </resultMap>
 
+    <insert id="insertNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO approval_notice (
+            project_id,
+            receiver_user_id,
+            receiver_user_name,
+            notice_type,
+            notice_title,
+            notice_content,
+            read_status,
+            read_time,
+            create_by,
+            create_time
+        ) VALUES (
+            #{projectId},
+            #{receiverUserId},
+            #{receiverUserName},
+            #{noticeType},
+            #{noticeTitle},
+            #{noticeContent},
+            #{readStatus},
+            #{readTime},
+            #{createBy},
+            #{createTime}
+        )
+    </insert>
+
     <select id="selectConstructionNotices" parameterType="com.ruoyi.approval.domain.ApprovalNotice" resultMap="ApprovalNoticeResult">
         SELECT n.notice_id,
                n.project_id,

@@ -1,6 +1,7 @@
 package com.ruoyi.approval.mapper;
 
 import java.util.List;
+import com.ruoyi.approval.domain.vo.ApprovalManagementStatisticsVo.MetricRow;
 import com.ruoyi.approval.domain.vo.ApprovalManagementBoardVo.RecentProject;
 import org.apache.ibatis.annotations.Param;
 
@@ -18,4 +19,12 @@ public interface ApprovalManagementBoardMapper
     Long countWarningsByLevel(@Param("warningLevel") String warningLevel);
 
     List<RecentProject> selectRecentProjects();
+
+    List<MetricRow> selectProjectCountByStatus();
+
+    List<MetricRow> selectProjectCountByStage();
+
+    List<MetricRow> selectProjectCountByConstructionUnit();
+
+    List<MetricRow> selectProjectCountByWarningLevel();
 }

@@ -55,6 +55,11 @@ class ConstructionNoticeServiceImplTest {
         int updatedRows;
 
         @Override
+        public int insertNotice(ApprovalNotice notice) {
+            return 0;
+        }
+
+        @Override
         public List<ApprovalNotice> selectConstructionNotices(ApprovalNotice notice) {
             this.query = notice;
             return List.of();

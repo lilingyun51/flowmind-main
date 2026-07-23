@@ -4,8 +4,10 @@ import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
 import com.ruoyi.approval.domain.ApprovalProject;
 import com.ruoyi.approval.domain.ApprovalProjectMaterial;
 import com.ruoyi.approval.domain.bo.ApprovalCorrectionBo;
+import com.ruoyi.approval.domain.bo.ConstructionDocumentQueryBo;
 import com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo;
 import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
+import com.ruoyi.approval.domain.vo.ConstructionDocumentVo;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
 import com.ruoyi.approval.service.IApprovalWorkflowService;
@@ -131,6 +133,14 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
         material.setUploadedTime(new Date());
         material.setDelFlag(DEL_FLAG_NORMAL);
         return materialMapper.insertProjectMaterial(material);
+    }
+
+    @Override
+    public List<ConstructionDocumentVo> selectConstructionDocuments(ConstructionDocumentQueryBo queryBo, Long userId, Long deptId) {
+        ConstructionDocumentQueryBo query = queryBo == null ? new ConstructionDocumentQueryBo() : queryBo;
+        query.setConstructionUnitId(userId);
+        query.setDeptId(deptId);
+        return materialMapper.selectConstructionDocuments(query);
     }
 
     private String nextProjectCode() {

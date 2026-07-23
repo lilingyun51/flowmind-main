@@ -5,8 +5,10 @@ import com.ruoyi.approval.domain.ApprovalProjectMaterial;
 import com.ruoyi.approval.domain.ApprovalReviewOpinion;
 import com.ruoyi.approval.domain.bo.ApprovalSubmitExpertOpinionBo;
 import com.ruoyi.approval.domain.bo.ApprovalTaskQueryBo;
+import com.ruoyi.approval.domain.bo.ConstructionDocumentQueryBo;
 import com.ruoyi.approval.domain.bo.ExpertReviewTaskQueryBo;
 import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
+import com.ruoyi.approval.domain.vo.ConstructionDocumentVo;
 import com.ruoyi.approval.domain.vo.ExpertReviewTaskVo;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
@@ -230,6 +232,11 @@ class ExpertReviewTaskServiceImplTest {
         @Override
         public int insertProjectMaterial(ApprovalProjectMaterial material) {
             return 0;
+        }
+
+        @Override
+        public List<ConstructionDocumentVo> selectConstructionDocuments(ConstructionDocumentQueryBo queryBo) {
+            return List.of();
         }
     }
 

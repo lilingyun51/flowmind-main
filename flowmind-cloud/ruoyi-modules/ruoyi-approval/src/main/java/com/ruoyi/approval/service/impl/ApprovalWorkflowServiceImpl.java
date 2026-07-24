@@ -26,7 +26,10 @@ import com.ruoyi.system.api.RemoteUserService;
 import com.ruoyi.system.api.domain.SysRole;
 import com.ruoyi.system.api.domain.SysUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -46,19 +49,24 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     private final ApprovalWorkflowMapper workflowMapper;
     private final RemoteFlowableService remoteFlowableService;
     private final RemoteUserService remoteUserService;
+    private final TransactionTemplate currentTaskTransactionTemplate;
 
     public ApprovalWorkflowServiceImpl(ApprovalProjectMapper projectMapper,
                                        ApprovalReviewOpinionMapper reviewOpinionMapper,
                                        ApprovalNoticeMapper noticeMapper,
                                        ApprovalWorkflowMapper workflowMapper,
                                        RemoteFlowableService remoteFlowableService,
-                                       RemoteUserService remoteUserService) {
+                                       RemoteUserService remoteUserService,
+                                       PlatformTransactionManager transactionManager) {
         this.projectMapper = projectMapper;
         this.reviewOpinionMapper = reviewOpinionMapper;
         this.noticeMapper = noticeMapper;
         this.workflowMapper = workflowMapper;
         this.remoteFlowableService = remoteFlowableService;
         this.remoteUserService = remoteUserService;
+        this.currentTaskTransactionTemplate = new TransactionTemplate(transactionManager);
+        this.currentTaskTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.currentTaskTransactionTemplate.setReadOnly(true);
     }
 
     @Override
@@ -116,6 +124,9 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
                 ? "ACCEPT_RETURNED"
                 : "ACCEPT_PASSED";
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getAcceptResult(), bo.getComment(), bo.getTaskId());
+        if (ApprovalWorkflowConstants.RESULT_RETURN.equals(bo.getAcceptResult())) {
+            createProjectNotice(project, noticeTypeForStatus(status), noticeTitle(status), noticeContent(project, status, bo.getComment()));
+        }
     }
 
     @Override
@@ -127,7 +138,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         validateReviewStage(bo.getStage());
 
         String status = reviewStageToStatus(bo.getStage());
-        if (status.equals(project.getStatus())) {
+        if (isStageAlreadyInProgress(project, bo.getStage(), status)) {
             throw new ServiceException("当前阶段评审已发起，不能重复发起");
         }
         validateExpertUserIds(bo.getExpertUserIds());
@@ -196,7 +207,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         String stage = bo.getStage() + "_SUMMARY_" + bo.getResult();
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, stage, bo.getResult(), bo.getComment(), bo.getTaskId());
         if (ApprovalWorkflowConstants.RESULT_RETURN.equals(bo.getResult())) {
-            createProjectNotice(project, status, noticeTitle(status), noticeContent(project, status, bo.getComment()));
+            createProjectNotice(project, noticeTypeForStatus(status), noticeTitle(status), noticeContent(project, status, bo.getComment()));
         }
     }
 
@@ -240,7 +251,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
 
         String status = decisionToStatus(bo.getDecision());
         updateProjectAfterFlow(projectId, project.getProcessInstanceId(), status, ApprovalWorkflowConstants.STAGE_FINAL_DECISION, bo.getDecision(), bo.getComment(), bo.getTaskId());
-        createProjectNotice(project, status, noticeTitle(status), noticeContent(project, status, bo.getComment()));
+        createProjectNotice(project, noticeTypeForStatus(status), noticeTitle(status), noticeContent(project, status, bo.getComment()));
     }
 
     @Override
@@ -300,9 +311,9 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     private ApprovalRuntimeTaskVo waitForCurrentTask(String processInstanceId, String completedTaskId) {
         ApprovalRuntimeTaskVo currentTask = null;
         for (int i = 0; i < CURRENT_TASK_WAIT_ATTEMPTS; i++) {
-            currentTask = StringUtils.isBlank(completedTaskId)
+            currentTask = currentTaskTransactionTemplate.execute(status -> StringUtils.isBlank(completedTaskId)
                     ? workflowMapper.selectCurrentTaskByProcessInstanceId(processInstanceId)
-                    : workflowMapper.selectCurrentTaskAfterCompleted(processInstanceId, completedTaskId);
+                    : workflowMapper.selectCurrentTaskAfterCompleted(processInstanceId, completedTaskId));
             if (currentTask != null) {
                 return currentTask;
             }
@@ -350,6 +361,28 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)
                 ? ApprovalWorkflowConstants.STATUS_DESIGN_REVIEW
                 : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
+    }
+
+    private boolean isStageAlreadyInProgress(ApprovalProject project, String stage, String targetStatus) {
+        if (!targetStatus.equals(project.getStatus())) {
+            return false;
+        }
+        if (StringUtils.isBlank(project.getCurrentTaskId())) {
+            return false;
+        }
+        ApprovalRuntimeTaskVo currentTask = workflowMapper.selectRuntimeTaskById(project.getCurrentTaskId());
+        if (currentTask == null || StringUtils.isBlank(currentTask.getTaskDefKey())) {
+            return false;
+        }
+        if (ApprovalWorkflowConstants.STAGE_FEASIBILITY.equals(stage)) {
+            return "expert_feasibility_review".equals(currentTask.getTaskDefKey())
+                    || "summary_feasibility".equals(currentTask.getTaskDefKey());
+        }
+        if (ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)) {
+            return "expert_design_review".equals(currentTask.getTaskDefKey())
+                    || "summary_design".equals(currentTask.getTaskDefKey());
+        }
+        return false;
     }
 
     private void validateExpertUserIds(List<Long> expertUserIds) {
@@ -426,6 +459,19 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         notice.setCreateBy(currentUsername());
         notice.setCreateTime(new Date());
         noticeMapper.insertNotice(notice);
+    }
+
+    private String noticeTypeForStatus(String status) {
+        if (ApprovalWorkflowConstants.STATUS_FEASIBILITY_RETURNED.equals(status)
+                || ApprovalWorkflowConstants.STATUS_DESIGN_RETURNED.equals(status)) {
+            return ApprovalWorkflowConstants.RESULT_RETURN;
+        }
+        if (ApprovalWorkflowConstants.STATUS_APPROVED.equals(status)
+                || ApprovalWorkflowConstants.STATUS_SUSPENDED.equals(status)
+                || ApprovalWorkflowConstants.STATUS_TERMINATED.equals(status)) {
+            return status;
+        }
+        throw new ServiceException("Unsupported notice status: " + status);
     }
 
     private String noticeTitle(String status) {

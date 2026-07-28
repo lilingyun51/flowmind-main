@@ -36,6 +36,12 @@ public class ApprovalWorkflowController {
         return R.ok();
     }
 
+    @RequiresPermissions("DigitProj-Management:todo:list")
+    @GetMapping("/management/projects/{projectId}/detail")
+    public R<?> getManagementProjectDetail(@PathVariable Long projectId) {
+        return R.ok(approvalWorkflowService.selectManagementProjectDetail(projectId));
+    }
+
     @RequiresPermissions("DigitProj-Management:expert-review:start")
     @PostMapping("/management/projects/{projectId}/expert-review/start")
     public R<Void> startExpertReview(@PathVariable Long projectId, @RequestBody ApprovalStartExpertReviewBo bo) {

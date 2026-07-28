@@ -24,6 +24,13 @@ export function acceptProject(projectId, data) {
   })
 }
 
+export function getManagementProjectDetail(projectId) {
+  return request({
+    url: `/approval-api/management/projects/${projectId}/detail`,
+    method: 'get'
+  })
+}
+
 export function startExpertReview(projectId, data) {
   return request({
     url: `/approval-api/management/projects/${projectId}/expert-review/start`,

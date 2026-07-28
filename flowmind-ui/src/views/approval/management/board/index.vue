@@ -64,8 +64,8 @@
         <el-table-column prop="createTime" label="申报时间" width="180" />
         <el-table-column prop="currentTaskId" label="当前任务" min-width="160" show-overflow-tooltip />
         <el-table-column label="操作" width="100" align="center">
-          <template #default>
-            <el-button link type="primary">查看</el-button>
+          <template #default="scope">
+            <el-button link type="primary" @click="handleViewProcess(scope.row)">查看</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -75,10 +75,12 @@
 
 <script setup name="ApprovalManagementBoard">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getManagementBoard } from '@/api/approval/management/board'
 
 const loading = ref(false)
+const router = useRouter()
 
 const board = reactive({
   projectTotal: 0,
@@ -160,6 +162,26 @@ const loadBoard = async () => {
 
 const formatStatus = (status) => {
   return statusText[status] || status || '-'
+}
+
+const handleViewProcess = (row) => {
+  if (!row?.processInstanceId) {
+    ElMessage.warning('该项目暂无流程流转记录')
+    return
+  }
+
+  const query = {}
+  if (row.currentTaskId) {
+    query.taskId = row.currentTaskId
+  }
+  if (row.projectName) {
+    query.projectName = row.projectName
+  }
+
+  router.push({
+    path: '/traffic-project/approval/approval/board/process/' + row.processInstanceId,
+    query
+  })
 }
 
 onMounted(() => {

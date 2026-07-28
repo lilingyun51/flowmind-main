@@ -34,9 +34,9 @@
       <el-table-column label="项目编号" prop="projectCode" width="160" show-overflow-tooltip />
       <el-table-column label="项目名称" prop="projectName" min-width="220" show-overflow-tooltip />
       <el-table-column label="建设单位" prop="constructionUnitName" min-width="180" show-overflow-tooltip />
-      <el-table-column label="评审阶段" prop="stage" width="110">
+      <el-table-column label="评审阶段" prop="stage" width="120">
         <template #default="scope">
-          <el-tag>{{ formatStage(scope.row.stage) }}</el-tag>
+          <el-tag :type="stageTagType(scope.row)">{{ formatStage(scope.row) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="材料数" prop="materialCount" width="90" align="center" />
@@ -68,7 +68,9 @@
 import { listExpertReviewTasks } from '@/api/approval/expert'
 
 const router = useRouter()
+const route = useRoute()
 const { proxy } = getCurrentInstance()
+const REVIEW_TODO_DETAIL_PATH = '/traffic-project/approval/expert/reviewtodo/detail/'
 
 const loading = ref(false)
 const showSearch = ref(true)
@@ -86,7 +88,12 @@ const data = reactive({
 
 const { queryParams } = toRefs(data)
 
-function formatStage(stage) {
+function formatStage(rowOrStage) {
+  const row = typeof rowOrStage === 'object' && rowOrStage !== null ? rowOrStage : null
+  if (row?.resubmitFlag) {
+    return row.resubmitStage === 'DESIGN' ? '初设复评' : '可研复评'
+  }
+  const stage = row ? row.stage : rowOrStage
   const stageMap = {
     FEASIBILITY: '可研评审',
     FEASIBILITY_REVIEW: '可研评审',
@@ -94,6 +101,13 @@ function formatStage(stage) {
     DESIGN_REVIEW: '初设评审'
   }
   return stageMap[stage] || stage || '-'
+}
+
+function stageTagType(row) {
+  if (row?.resubmitFlag) {
+    return row.resubmitStage === 'DESIGN' ? 'danger' : 'warning'
+  }
+  return ''
 }
 
 function getList() {
@@ -118,11 +132,22 @@ function resetQuery() {
 
 function handleDetail(row) {
   router.push({
-    path: '/approval/expert/reviewtodo/detail/' + row.taskId
+    path: REVIEW_TODO_DETAIL_PATH + row.taskId
   })
 }
 
 getList()
+
+onActivated(() => {
+  getList()
+})
+
+watch(
+  () => route.query.refresh,
+  () => {
+    getList()
+  }
+)
 </script>
 
 <style scoped>

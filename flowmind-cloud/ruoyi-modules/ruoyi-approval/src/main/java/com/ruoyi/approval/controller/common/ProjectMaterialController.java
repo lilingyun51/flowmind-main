@@ -32,7 +32,8 @@ public class ProjectMaterialController extends BaseController {
     @Log(title = "项目立项材料元数据", businessType = BusinessType.INSERT)
     @PostMapping("/{projectId}/materials")
     public AjaxResult add(@PathVariable Long projectId, @RequestBody ApprovalProjectMaterial material) {
-        constructionProjectService.addProjectMaterial(projectId, material, SecurityUtils.getUsername());
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        constructionProjectService.addProjectMaterial(projectId, material, SecurityUtils.getUsername(), currentUserId(loginUser), currentDeptId(loginUser));
         return success(material);
     }
 

@@ -3,14 +3,17 @@ package com.ruoyi.approval.service.impl;
 import com.ruoyi.approval.constant.ApprovalWorkflowConstants;
 import com.ruoyi.approval.domain.ApprovalNotice;
 import com.ruoyi.approval.domain.ApprovalProject;
+import com.ruoyi.approval.domain.ApprovalProjectMaterial;
 import com.ruoyi.approval.domain.ApprovalReviewOpinion;
 import com.ruoyi.approval.domain.bo.*;
 import com.ruoyi.approval.domain.vo.ApprovalRuntimeTaskVo;
 import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
+import com.ruoyi.approval.domain.vo.ManagementProjectDetailVo;
 import com.ruoyi.approval.feign.ApprovalFlowableQuery;
 import com.ruoyi.approval.feign.ApprovalFlowableTaskBo;
 import com.ruoyi.approval.feign.RemoteFlowableService;
 import com.ruoyi.approval.mapper.ApprovalNoticeMapper;
+import com.ruoyi.approval.mapper.ApprovalProjectMaterialMapper;
 import com.ruoyi.approval.mapper.ApprovalProjectMapper;
 import com.ruoyi.approval.mapper.ApprovalReviewOpinionMapper;
 import com.ruoyi.approval.mapper.ApprovalWorkflowMapper;
@@ -37,13 +40,25 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     private static final int CURRENT_TASK_WAIT_ATTEMPTS = 5;
     private static final long CURRENT_TASK_WAIT_INTERVAL_MS = 100L;
+    private static final String STAGE_FEASIBILITY_CORRECTED = "FEASIBILITY_CORRECTED";
+    private static final String STAGE_DESIGN_CORRECTED = "DESIGN_CORRECTED";
+    private static final String TASK_MANAGEMENT_ACCEPT = "management_accept";
+    private static final String TASK_START_FEASIBILITY_REVIEW = "start_feasibility_review";
+    private static final String TASK_START_DESIGN_REVIEW = "start_design_review";
+    private static final String TASK_SUMMARY_FEASIBILITY = "summary_feasibility";
+    private static final String TASK_SUMMARY_DESIGN = "summary_design";
+    private static final String TASK_CONSTRUCTION_SUPPLEMENT = "construction_supplement";
+    private static final String TASK_REVISE_FEASIBILITY = "revise_feasibility";
+    private static final String TASK_REVISE_DESIGN = "revise_design";
 
     private final ApprovalProjectMapper projectMapper;
+    private final ApprovalProjectMaterialMapper materialMapper;
     private final ApprovalReviewOpinionMapper reviewOpinionMapper;
     private final ApprovalNoticeMapper noticeMapper;
     private final ApprovalWorkflowMapper workflowMapper;
@@ -52,6 +67,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     private final TransactionTemplate currentTaskTransactionTemplate;
 
     public ApprovalWorkflowServiceImpl(ApprovalProjectMapper projectMapper,
+                                       ApprovalProjectMaterialMapper materialMapper,
                                        ApprovalReviewOpinionMapper reviewOpinionMapper,
                                        ApprovalNoticeMapper noticeMapper,
                                        ApprovalWorkflowMapper workflowMapper,
@@ -59,6 +75,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
                                        RemoteUserService remoteUserService,
                                        PlatformTransactionManager transactionManager) {
         this.projectMapper = projectMapper;
+        this.materialMapper = materialMapper;
         this.reviewOpinionMapper = reviewOpinionMapper;
         this.noticeMapper = noticeMapper;
         this.workflowMapper = workflowMapper;
@@ -112,6 +129,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         ApprovalProject project = requireProject(projectId);
         requireText(bo.getTaskId(), "任务ID不能为空");
         requireText(bo.getAcceptResult(), "受理结果不能为空");
+        requireTaskDefKey(project, bo.getTaskId(), TASK_MANAGEMENT_ACCEPT);
 
         Map<String, Object> variables = new HashMap<>();
         variables.put(ApprovalWorkflowConstants.VAR_ACCEPT_RESULT, bo.getAcceptResult());
@@ -141,6 +159,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         if (isStageAlreadyInProgress(project, bo.getStage(), status)) {
             throw new ServiceException("当前阶段评审已发起，不能重复发起");
         }
+        requireTaskDefKey(project, bo.getTaskId(), startReviewTaskKey(bo.getStage()));
         validateExpertUserIds(bo.getExpertUserIds());
 
         Map<String, Object> variables = new HashMap<>();
@@ -186,6 +205,8 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         requireText(bo.getTaskId(), "任务ID不能为空");
         requireText(bo.getStage(), "评审阶段不能为空");
         requireText(bo.getResult(), "汇总结果不能为空");
+        validateReviewStage(bo.getStage());
+        requireTaskDefKey(project, bo.getTaskId(), summaryTaskKey(bo.getStage()));
 
         Map<String, Object> variables = new HashMap<>();
         String resultVariable = ApprovalWorkflowConstants.STAGE_DESIGN.equals(bo.getStage())
@@ -225,6 +246,7 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         ApprovalProject project = requireProject(projectId);
         requireText(bo.getTaskId(), "任务ID不能为空");
         requireText(bo.getStage(), "补正阶段不能为空");
+        requireTaskDefKey(project, bo.getTaskId(), correctionTaskKey(bo.getStage()));
         complete(project, bo.getTaskId(), bo.getComment(), null);
 
         String status;
@@ -258,6 +280,40 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
     public List<ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
         requireProject(projectId);
         return reviewOpinionMapper.selectByProjectId(projectId, stage);
+    }
+
+    @Override
+    public ManagementProjectDetailVo selectManagementProjectDetail(Long projectId) {
+        ApprovalProject project = requireProject(projectId);
+        List<ApprovalProjectMaterial> materials = materialMapper.selectMaterialsByProjectId(projectId);
+
+        ManagementProjectDetailVo vo = new ManagementProjectDetailVo();
+        vo.setProjectId(project.getProjectId());
+        vo.setProjectCode(project.getProjectCode());
+        vo.setProjectName(project.getProjectName());
+        vo.setProjectType(project.getProjectType());
+        vo.setConstructionUnitName(project.getConstructionUnitName());
+        vo.setApplicantUserName(project.getApplicantUserName());
+        vo.setStatus(project.getStatus());
+        vo.setStage(project.getStage());
+        vo.setApprovalResult(project.getApprovalResult());
+        vo.setApprovalComment(project.getApprovalComment());
+        vo.setRemark(project.getRemark());
+        vo.setCreateTime(project.getCreateTime());
+        vo.setMaterials(materials);
+
+        String resubmitStage = resubmitStageOf(project.getStage());
+        if (StringUtils.isNotBlank(resubmitStage)) {
+            vo.setResubmitFlag(Boolean.TRUE);
+            vo.setResubmitStage(resubmitStage);
+            vo.setResubmitStageName(resubmitStageName(resubmitStage));
+            vo.setCorrectionComment(project.getApprovalComment());
+            List<ApprovalReviewOpinion> opinions = reviewOpinionMapper.selectByProjectId(projectId, resubmitStage);
+            vo.setReturnOpinions(opinions == null ? null : opinions.stream()
+                    .filter(opinion -> opinion != null && ApprovalWorkflowConstants.RESULT_RETURN.equals(opinion.getOpinionResult()))
+                    .collect(Collectors.toList()));
+        }
+        return vo;
     }
 
     @Override
@@ -361,6 +417,55 @@ public class ApprovalWorkflowServiceImpl implements IApprovalWorkflowService {
         return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)
                 ? ApprovalWorkflowConstants.STATUS_DESIGN_REVIEW
                 : ApprovalWorkflowConstants.STATUS_FEASIBILITY_REVIEW;
+    }
+
+    private String resubmitStageOf(String stage) {
+        if (STAGE_FEASIBILITY_CORRECTED.equals(stage)) {
+            return ApprovalWorkflowConstants.STAGE_FEASIBILITY;
+        }
+        if (STAGE_DESIGN_CORRECTED.equals(stage)) {
+            return ApprovalWorkflowConstants.STAGE_DESIGN;
+        }
+        return null;
+    }
+
+    private String resubmitStageName(String stage) {
+        return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage) ? "初设补正" : "可研补正";
+    }
+
+    private void requireTaskDefKey(ApprovalProject project, String taskId, String expectedTaskDefKey) {
+        ApprovalRuntimeTaskVo task = workflowMapper.selectRuntimeTaskById(taskId);
+        if (task == null) {
+            throw new ServiceException("当前任务不存在或已办理");
+        }
+        if (!task.getProcessInstanceId().equals(project.getProcessInstanceId())) {
+            throw new ServiceException("任务不属于当前项目流程");
+        }
+        if (!expectedTaskDefKey.equals(task.getTaskDefKey())) {
+            throw new ServiceException("当前任务节点与操作不匹配");
+        }
+    }
+
+    private String startReviewTaskKey(String stage) {
+        return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)
+                ? TASK_START_DESIGN_REVIEW
+                : TASK_START_FEASIBILITY_REVIEW;
+    }
+
+    private String summaryTaskKey(String stage) {
+        return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)
+                ? TASK_SUMMARY_DESIGN
+                : TASK_SUMMARY_FEASIBILITY;
+    }
+
+    private String correctionTaskKey(String stage) {
+        if (ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage)) {
+            return TASK_REVISE_DESIGN;
+        }
+        if (ApprovalWorkflowConstants.STAGE_FEASIBILITY.equals(stage)) {
+            return TASK_REVISE_FEASIBILITY;
+        }
+        return TASK_CONSTRUCTION_SUPPLEMENT;
     }
 
     private boolean isStageAlreadyInProgress(ApprovalProject project, String stage, String targetStatus) {

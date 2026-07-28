@@ -49,17 +49,28 @@ class ConstructionProjectServiceImplTest {
 
     @Test
     void addMaterialDefaultsVersionAndUploader() {
+        CapturingProjectMapper projectMapper = new CapturingProjectMapper();
+        projectMapper.owned = ownedProject("DRAFT");
         CapturingMaterialMapper materialMapper = new CapturingMaterialMapper();
-        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(new CapturingProjectMapper(), materialMapper, null);
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(projectMapper, materialMapper, null);
         ApprovalProjectMaterial material = new ApprovalProjectMaterial();
         material.setMaterialType("PROPOSAL");
         material.setMaterialName("建议书");
 
-        service.addProjectMaterial(10L, material, "DigitProj-ConsUnit");
+        service.addProjectMaterial(10L, material, "DigitProj-ConsUnit", 101L, 100L);
 
         assertEquals(10L, materialMapper.inserted.getProjectId());
         assertEquals(1, materialMapper.inserted.getVersionNo());
         assertEquals("DigitProj-ConsUnit", materialMapper.inserted.getUploadedBy());
+    }
+
+    @Test
+    void addMaterialRejectsProjectOutsideCurrentConstructionUnit() {
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(new CapturingProjectMapper(), new CapturingMaterialMapper(), null);
+        ApprovalProjectMaterial material = new ApprovalProjectMaterial();
+        material.setMaterialType("PROPOSAL");
+
+        assertThrows(ServiceException.class, () -> service.addProjectMaterial(10L, material, "DigitProj-ConsUnit", 101L, 100L));
     }
 
     @Test
@@ -85,8 +96,10 @@ class ConstructionProjectServiceImplTest {
         CapturingProjectMapper projectMapper = new CapturingProjectMapper();
         ApprovalProject project = ownedProject("DRAFT");
         projectMapper.owned = project;
+        CapturingMaterialMapper materialMapper = new CapturingMaterialMapper();
+        materialMapper.materials = List.of(requiredMaterial("PROPOSAL"));
         CapturingWorkflowService workflowService = new CapturingWorkflowService();
-        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(projectMapper, new CapturingMaterialMapper(), workflowService);
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(projectMapper, materialMapper, workflowService);
         ApprovalSubmitProjectBo bo = new ApprovalSubmitProjectBo();
         bo.setComment("提交申报");
 
@@ -95,6 +108,31 @@ class ConstructionProjectServiceImplTest {
         assertEquals(12L, workflowService.submittedProjectId);
         assertEquals("提交申报", workflowService.submittedBo.getComment());
         assertEquals(12L, result.getProjectId());
+    }
+
+    @Test
+    void submitRejectsDraftWithoutRequiredApplicationMaterial() {
+        CapturingProjectMapper projectMapper = new CapturingProjectMapper();
+        projectMapper.owned = ownedProject("DRAFT");
+        CapturingMaterialMapper materialMapper = new CapturingMaterialMapper();
+        materialMapper.materials = List.of(requiredMaterial("OTHER"));
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(projectMapper, materialMapper, new CapturingWorkflowService());
+
+        assertThrows(ServiceException.class, () -> service.submitProject(12L, new ApprovalSubmitProjectBo(), 101L, "DigitProj-ConsUnit", 100L));
+    }
+
+    @Test
+    void submitAllowsDraftWithFeasibilityReportMaterial() {
+        CapturingProjectMapper projectMapper = new CapturingProjectMapper();
+        projectMapper.owned = ownedProject("DRAFT");
+        CapturingMaterialMapper materialMapper = new CapturingMaterialMapper();
+        materialMapper.materials = List.of(requiredMaterial("FEASIBILITY_REPORT"));
+        CapturingWorkflowService workflowService = new CapturingWorkflowService();
+        ConstructionProjectServiceImpl service = new ConstructionProjectServiceImpl(projectMapper, materialMapper, workflowService);
+
+        service.submitProject(12L, new ApprovalSubmitProjectBo(), 101L, "DigitProj-ConsUnit", 100L);
+
+        assertEquals(12L, workflowService.submittedProjectId);
     }
 
     @Test
@@ -137,6 +175,13 @@ class ConstructionProjectServiceImplTest {
         project.setProcessInstanceId("process-1");
         project.setCurrentTaskId("task-1");
         return project;
+    }
+
+    private static ApprovalProjectMaterial requiredMaterial(String materialType) {
+        ApprovalProjectMaterial material = new ApprovalProjectMaterial();
+        material.setMaterialType(materialType);
+        material.setMaterialName("申报材料");
+        return material;
     }
 
     private static class CapturingProjectMapper implements ApprovalProjectMapper {
@@ -193,10 +238,11 @@ class ConstructionProjectServiceImplTest {
     private static class CapturingMaterialMapper implements ApprovalProjectMaterialMapper {
         ApprovalProjectMaterial inserted;
         ConstructionDocumentQueryBo documentQuery;
+        List<ApprovalProjectMaterial> materials = List.of();
 
         @Override
         public List<ApprovalProjectMaterial> selectMaterialsByProjectId(Long projectId) {
-            return List.of();
+            return materials;
         }
 
         @Override
@@ -260,6 +306,11 @@ class ConstructionProjectServiceImplTest {
         @Override
         public java.util.List<com.ruoyi.approval.domain.ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage) {
             return java.util.List.of();
+        }
+
+        @Override
+        public com.ruoyi.approval.domain.vo.ManagementProjectDetailVo selectManagementProjectDetail(Long projectId) {
+            return null;
         }
 
         @Override

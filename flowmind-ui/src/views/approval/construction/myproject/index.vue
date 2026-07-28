@@ -105,14 +105,21 @@
 
     <el-drawer v-model="materialOpen" :title="materialTitle" size="720px" @closed="closeMaterials">
       <div class="drawer-toolbar">
-        <el-button type="primary" icon="Plus" @click="openMaterialForm" v-hasPermi="['DigitProj-ConsUnit:document:upload']">
+        <el-button v-if="materialEditable" type="primary" icon="Plus" @click="openMaterialForm" v-hasPermi="['DigitProj-ConsUnit:document:upload']">
           新增材料
         </el-button>
       </div>
       <el-table v-loading="materialLoading" :data="materialList">
         <el-table-column label="材料类型" prop="materialType" width="120" show-overflow-tooltip />
         <el-table-column label="材料名称" prop="materialName" min-width="160" show-overflow-tooltip />
-        <el-table-column label="文件名" prop="fileName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="文件名" prop="fileName" min-width="180" show-overflow-tooltip>
+          <template #default="scope">
+            <el-link v-if="scope.row.fileUrl" :href="scope.row.fileUrl" target="_blank" type="primary" :underline="false">
+              {{ scope.row.fileName || '查看文件' }}
+            </el-link>
+            <span v-else>{{ scope.row.fileName || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="版本" prop="versionNo" width="70" align="center" />
         <el-table-column label="上传时间" prop="uploadedTime" width="160">
           <template #default="scope">{{ parseTime(scope.row.uploadedTime, '{y}-{m}-{d} {h}:{i}') }}</template>
@@ -120,27 +127,37 @@
       </el-table>
     </el-drawer>
 
-    <el-dialog v-model="materialFormOpen" title="新增材料元数据" width="560px" append-to-body>
-      <el-form ref="materialRef" :model="materialForm" :rules="materialRules" label-width="96px">
-        <el-form-item label="材料类型" prop="materialType">
-          <el-input v-model="materialForm.materialType" placeholder="如 可研报告、初设文件" maxlength="60" />
+    <el-dialog v-model="materialFormOpen" title="新增材料" width="520px" append-to-body @closed="resetMaterialDialog">
+      <el-form label-width="96px">
+        <el-form-item label="材料类型" required>
+          <el-select v-model="selectedMaterialType" placeholder="请选择材料类型" style="width: 100%">
+            <el-option
+              v-for="item in materialTypeOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="材料名称" prop="materialName">
-          <el-input v-model="materialForm.materialName" placeholder="请输入材料名称" maxlength="120" />
-        </el-form-item>
-        <el-form-item label="文件名" prop="fileName">
-          <el-input v-model="materialForm.fileName" placeholder="请输入文件名" maxlength="180" />
-        </el-form-item>
-        <el-form-item label="文件地址" prop="fileUrl">
-          <el-input v-model="materialForm.fileUrl" placeholder="请输入文件地址或对象存储 key" maxlength="500" />
-        </el-form-item>
-        <el-form-item label="文件大小">
-          <el-input-number v-model="materialForm.fileSize" :min="0" :step="1024" controls-position="right" style="width: 180px" />
+        <el-form-item label="上传文件" required>
+          <el-upload
+            :action="uploadFileUrl"
+            :headers="uploadHeaders"
+            :before-upload="beforeMaterialUpload"
+            :on-success="handleMaterialUploadSuccess"
+            :on-error="handleMaterialUploadError"
+            :show-file-list="false"
+            :disabled="materialUploading"
+            accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.pdf"
+          >
+            <el-button type="primary" icon="Upload" :loading="materialUploading">
+              选取文件
+            </el-button>
+          </el-upload>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="materialFormOpen = false">取消</el-button>
-        <el-button type="primary" :loading="materialSaving" @click="submitMaterial">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -149,6 +166,7 @@
 <script setup name="ConstructionMyProject">
 import { getConstructionProject, listConstructionProjects, submitConstructionProject } from '@/api/approval/construction'
 import { addProjectMaterial, listProjectMaterials } from '@/api/approval/material'
+import { getToken } from '@/utils/auth'
 
 const router = useRouter()
 const { proxy } = getCurrentInstance()
@@ -173,28 +191,28 @@ const detail = ref({})
 
 const materialOpen = ref(false)
 const materialLoading = ref(false)
-const materialSaving = ref(false)
+const materialUploading = ref(false)
 const materialFormOpen = ref(false)
 const materialProject = ref({})
 const materialList = ref([])
-const materialRef = ref()
-const materialForm = reactive({
-  materialType: '',
-  materialName: '',
-  fileName: '',
-  fileUrl: '',
-  fileSize: 0
-})
+const pendingUploadFile = ref()
+const selectedMaterialType = ref('PROPOSAL')
+const uploadFileUrl = ref(import.meta.env.VITE_APP_BASE_API + '/file/upload')
+const uploadHeaders = computed(() => ({ Authorization: 'Bearer ' + getToken() }))
 
-const materialRules = {
-  materialType: [{ required: true, message: '材料类型不能为空', trigger: 'blur' }],
-  materialName: [{ required: true, message: '材料名称不能为空', trigger: 'blur' }],
-  fileName: [{ required: true, message: '文件名不能为空', trigger: 'blur' }],
-  fileUrl: [{ required: true, message: '文件地址不能为空', trigger: 'blur' }]
-}
+const materialTypeOptions = [
+  { label: '项目建议书', value: 'PROPOSAL' },
+  { label: '可研报告', value: 'FEASIBILITY_REPORT' },
+  { label: '实施方案', value: 'DESIGN_PLAN' },
+  { label: '其他', value: 'OTHER' }
+]
 
 const materialTitle = computed(() => {
   return materialProject.value.projectName ? '项目材料 - ' + materialProject.value.projectName : '项目材料'
+})
+
+const materialEditable = computed(() => {
+  return !!materialProject.value.projectId && canEdit(materialProject.value)
 })
 
 function statusLabel(status) {
@@ -233,7 +251,11 @@ function stageLabel(stage) {
   const map = {
     APPLY: '立项申报',
     FEASIBILITY: '可研评审',
+    FEASIBILITY_SUMMARY_RETURN: '可研退回待补正',
+    FEASIBILITY_CORRECTED: '可研补正',
     DESIGN: '初设评审',
+    DESIGN_SUMMARY_RETURN: '初设退回待补正',
+    DESIGN_CORRECTED: '初设补正',
     DECISION: '最终决策'
   }
   return map[stage] || stage || '-'
@@ -306,6 +328,10 @@ async function openMaterials(row) {
 function closeMaterials() {
   materialProject.value = {}
   materialList.value = []
+  pendingUploadFile.value = undefined
+  selectedMaterialType.value = 'PROPOSAL'
+  materialUploading.value = false
+  materialFormOpen.value = false
 }
 
 async function loadMaterials(projectId) {
@@ -318,38 +344,79 @@ async function loadMaterials(projectId) {
   }
 }
 
-function resetMaterialForm() {
-  Object.assign(materialForm, {
-    materialType: '',
-    materialName: '',
-    fileName: '',
-    fileUrl: '',
-    fileSize: 0
-  })
-  nextTick(() => materialRef.value?.clearValidate())
-}
-
 function openMaterialForm() {
-  resetMaterialForm()
+  if (!materialEditable.value) {
+    proxy.$modal.msgError('当前项目状态不允许上传材料')
+    return
+  }
+  resetMaterialDialog()
   materialFormOpen.value = true
 }
 
-function submitMaterial() {
-  materialRef.value.validate(async valid => {
-    if (!valid) {
+function resetMaterialDialog() {
+  pendingUploadFile.value = undefined
+  selectedMaterialType.value = 'PROPOSAL'
+  materialUploading.value = false
+}
+
+function beforeMaterialUpload(file) {
+  if (!materialEditable.value) {
+    proxy.$modal.msgError('当前项目状态不允许上传材料')
+    return false
+  }
+  if (!selectedMaterialType.value) {
+    proxy.$modal.msgError('请先选择材料类型')
+    return false
+  }
+  if (file.name.includes(',')) {
+    proxy.$modal.msgError('文件名不能包含英文逗号')
+    return false
+  }
+  pendingUploadFile.value = file
+  materialUploading.value = true
+  return true
+}
+
+async function handleMaterialUploadSuccess(res, file) {
+  try {
+    if (res.code !== 200) {
+      proxy.$modal.msgError(res.msg || '上传文件失败')
       return
     }
-    materialSaving.value = true
-    try {
-      await addProjectMaterial(materialProject.value.projectId, materialForm)
-      proxy.$modal.msgSuccess('材料元数据保存成功')
-      materialFormOpen.value = false
-      await loadMaterials(materialProject.value.projectId)
-      getList()
-    } finally {
-      materialSaving.value = false
+    const uploadedFile = res.data || {}
+    const rawFile = pendingUploadFile.value || file.raw || file
+    const fileUrl = uploadedFile.url || res.url
+    if (!fileUrl) {
+      proxy.$modal.msgError('上传文件未返回文件地址')
+      return
     }
-  })
+    await addProjectMaterial(materialProject.value.projectId, {
+      materialType: selectedMaterialType.value,
+      materialName: materialTypeLabel(selectedMaterialType.value),
+      fileName: rawFile.name || uploadedFile.originalFilename || uploadedFile.name || file.name,
+      fileUrl,
+      fileSize: rawFile.size || 0,
+      stage: materialProject.value.stage || 'APPLY'
+    })
+    proxy.$modal.msgSuccess('材料上传成功')
+    await loadMaterials(materialProject.value.projectId)
+    await getList()
+    materialFormOpen.value = false
+  } finally {
+    pendingUploadFile.value = undefined
+    materialUploading.value = false
+  }
+}
+
+function handleMaterialUploadError() {
+  pendingUploadFile.value = undefined
+  materialUploading.value = false
+  proxy.$modal.msgError('上传文件失败')
+}
+
+function materialTypeLabel(type) {
+  const option = materialTypeOptions.find(item => item.value === type)
+  return option ? option.label : type || '-'
 }
 
 onMounted(() => {
@@ -361,6 +428,7 @@ onMounted(() => {
 .drawer-toolbar {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   margin-bottom: 12px;
 }
 </style>

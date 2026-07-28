@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ExpertReviewTaskServiceImplTest {
@@ -49,6 +51,67 @@ class ExpertReviewTaskServiceImplTest {
         assertEquals("task-1", task.getTaskId());
         assertEquals(10L, task.getProjectId());
         assertEquals("FEASIBILITY", task.getStage());
+        assertFalse(task.getResubmitFlag());
+        assertEquals(0, task.getReturnOpinions().size());
+    }
+
+    @Test
+    void listMarksFeasibilityCorrectedProjectAsResubmitReview() {
+        CorrectedProjectMapper projectMapper = new CorrectedProjectMapper("FEASIBILITY_CORRECTED");
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        opinionMapper.returnOpinions = List.of(returnOpinion("FEASIBILITY"));
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                new CapturingWorkflowService(), projectMapper, new CapturingMaterialMapper(), opinionMapper);
+
+        TableDataInfo table = service.selectExpertReviewTasks(new ExpertReviewTaskQueryBo());
+
+        ExpertReviewTaskVo task = (ExpertReviewTaskVo) table.getRows().get(0);
+        assertEquals("FEASIBILITY", task.getStage());
+        assertTrue(task.getResubmitFlag());
+        assertEquals("FEASIBILITY", task.getResubmitStage());
+        assertEquals("可研补正", task.getResubmitStageName());
+        assertEquals("corrected comment", task.getCorrectionComment());
+        assertEquals(1, task.getReturnOpinions().size());
+        assertEquals(10L, opinionMapper.projectOpinionProjectId);
+        assertEquals("FEASIBILITY", opinionMapper.projectOpinionStage);
+    }
+
+    @Test
+    void listMarksStartedFeasibilityReviewAsResubmitWhenPreviousReturnOpinionExists() {
+        CapturingProjectMapper projectMapper = new CapturingProjectMapper();
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        opinionMapper.returnOpinions = List.of(returnOpinion("FEASIBILITY"));
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                new CapturingWorkflowService(), projectMapper, new CapturingMaterialMapper(), opinionMapper);
+
+        TableDataInfo table = service.selectExpertReviewTasks(new ExpertReviewTaskQueryBo());
+
+        ExpertReviewTaskVo task = (ExpertReviewTaskVo) table.getRows().get(0);
+        assertEquals("FEASIBILITY", task.getStage());
+        assertTrue(task.getResubmitFlag());
+        assertEquals("FEASIBILITY", task.getResubmitStage());
+        assertEquals("可研补正", task.getResubmitStageName());
+        assertEquals(1, task.getReturnOpinions().size());
+    }
+
+    @Test
+    void detailMarksDesignCorrectedProjectAsResubmitReviewWithEmptyReturnOpinions() {
+        CorrectedProjectMapper projectMapper = new CorrectedProjectMapper("DESIGN_CORRECTED");
+        CapturingWorkflowService workflowService = new CapturingWorkflowService();
+        workflowService.taskDefKey = "expert_design_review";
+        CapturingOpinionMapper opinionMapper = new CapturingOpinionMapper();
+        ExpertReviewTaskServiceImpl service = new ExpertReviewTaskServiceImpl(
+                workflowService, projectMapper, new CapturingMaterialMapper(), opinionMapper);
+
+        ExpertReviewTaskVo detail = service.selectExpertReviewTaskByTaskId("task-1");
+
+        assertEquals("DESIGN", detail.getStage());
+        assertTrue(detail.getResubmitFlag());
+        assertEquals("DESIGN", detail.getResubmitStage());
+        assertEquals("初设补正", detail.getResubmitStageName());
+        assertEquals("corrected comment", detail.getCorrectionComment());
+        assertEquals(0, detail.getReturnOpinions().size());
+        assertEquals("DESIGN", opinionMapper.projectOpinionStage);
     }
 
     @Test
@@ -138,6 +201,7 @@ class ExpertReviewTaskServiceImplTest {
     private static class CapturingWorkflowService implements IApprovalWorkflowService {
         ApprovalTaskQueryBo query;
         int submitCount;
+        String taskDefKey = "expert_feasibility_review";
 
         @Override
         public ApprovalWorkflowStartVo submitProject(Long projectId, com.ruoyi.approval.domain.bo.ApprovalSubmitProjectBo bo) {
@@ -179,6 +243,11 @@ class ExpertReviewTaskServiceImplTest {
         }
 
         @Override
+        public com.ruoyi.approval.domain.vo.ManagementProjectDetailVo selectManagementProjectDetail(Long projectId) {
+            return null;
+        }
+
+        @Override
         public void claimTask(String taskId) {
         }
 
@@ -189,7 +258,7 @@ class ExpertReviewTaskServiceImplTest {
             table.setRows(List.of(Map.of(
                     "taskId", "task-1",
                     "taskName", "Expert feasibility review",
-                    "taskDefKey", "expert_feasibility_review",
+                    "taskDefKey", taskDefKey,
                     "procInsId", "proc-1",
                     "createTime", "2026-07-20 10:00:00"
             )));
@@ -205,6 +274,22 @@ class ExpertReviewTaskServiceImplTest {
         @Override
         public TableDataInfo selectDoneTasks(ApprovalTaskQueryBo queryBo) {
             return null;
+        }
+    }
+
+    private static class CorrectedProjectMapper extends CapturingProjectMapper {
+        private final String stage;
+
+        private CorrectedProjectMapper(String stage) {
+            this.stage = stage;
+        }
+
+        @Override
+        public ApprovalProject selectProjectByProcessInstanceId(String processInstanceId) {
+            ApprovalProject project = super.selectProjectByProcessInstanceId(processInstanceId);
+            project.setStage(stage);
+            project.setApprovalComment("corrected comment");
+            return project;
         }
     }
 
@@ -307,6 +392,9 @@ class ExpertReviewTaskServiceImplTest {
         Long historyExpertUserId;
         Long detailOpinionId;
         Long detailExpertUserId;
+        Long projectOpinionProjectId;
+        String projectOpinionStage;
+        List<ApprovalReviewOpinion> returnOpinions = List.of();
 
         @Override
         public int insertReviewOpinion(ApprovalReviewOpinion opinion) {
@@ -348,7 +436,24 @@ class ExpertReviewTaskServiceImplTest {
 
         @Override
         public List<ApprovalReviewOpinion> selectByProjectId(Long projectId, String stage) {
-            return List.of();
+            projectOpinionProjectId = projectId;
+            projectOpinionStage = stage;
+            return returnOpinions;
         }
+    }
+
+    private static ApprovalReviewOpinion returnOpinion(String stage) {
+        ApprovalReviewOpinion opinion = new ApprovalReviewOpinion();
+        opinion.setOpinionId(300L);
+        opinion.setProjectId(10L);
+        opinion.setTaskId("task-return-1");
+        opinion.setProcessInstanceId("proc-1");
+        opinion.setStage(stage);
+        opinion.setExpertUserId(103L);
+        opinion.setExpertUserName("Return expert");
+        opinion.setOpinionResult("RETURN");
+        opinion.setOpinionContent("please correct");
+        opinion.setSubmittedTime(new Date(1000));
+        return opinion;
     }
 }

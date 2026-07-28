@@ -89,9 +89,8 @@ const getTabsCount = async () => {
 onMounted(() => {
   getTabsCount()
   
-  // 检查当前路由是否是任何tab
-  const isTabRoute = tabs.value.some(tab => route.path.endsWith(tab.key))
-  if (!isTabRoute) {
+  // 仅任务中心空路径默认进入待办，流程详情等子路由保持原路径
+  if (route.path === '/oa/task' || route.path === '/oa/task/') {
     router.replace('/oa/task/todo')
   }
 })

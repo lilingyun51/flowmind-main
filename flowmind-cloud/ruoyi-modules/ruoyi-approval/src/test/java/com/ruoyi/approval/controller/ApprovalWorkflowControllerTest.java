@@ -66,6 +66,11 @@ class ApprovalWorkflowControllerTest {
         }
 
         @Override
+        public com.ruoyi.approval.domain.vo.ManagementProjectDetailVo selectManagementProjectDetail(Long projectId) {
+            return null;
+        }
+
+        @Override
         public void claimTask(String taskId) {
         }
 

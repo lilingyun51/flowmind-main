@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-tabs tab-position="top" :model-value="processed === true ? 'approval' : 'form'">
+    <el-tabs tab-position="top" v-model="activeTab">
       <el-tab-pane label="任务办理" name="approval" v-if="processed === true">
         <el-card class="box-card" shadow="hover" v-if="taskFormOpen">
           <template #header>
@@ -200,6 +200,7 @@ const { proxy } = getCurrentInstance() ;
 
 const userList = ref([]);
 const processed = ref(false);
+const activeTab = ref('form');
 const taskFormOpen = ref(false)
 const userMultipleSelection = ref([]);
 const userSelectType = ref();
@@ -293,6 +294,9 @@ const initData = () => {
   taskForm.procInsId = route.params && route.params.procInsId ;
   taskForm.taskId  = route.query && route.query.taskId ;
   processed.value = route.query && (route.query.processed || false) === "true";
+  activeTab.value = route.query && route.query.tab === 'record'
+    ? 'record'
+    : processed.value === true ? 'approval' : 'form';
 
   // 流程任务重获取变量表单
   getProcessDetails(taskForm.procInsId, taskForm.taskId);

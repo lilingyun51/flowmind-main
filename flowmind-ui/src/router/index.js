@@ -89,7 +89,20 @@ export const constantRoutes = [
                 path: 'detail/:taskId([\\w|\\-]+)',
                 component: () => import('@/views/approval/expert/reviewtodo/detail.vue'),
                 name: 'ApprovalExpertReviewTodoDetail',
-                meta: { title: '评审任务详情', activeMenu: '/approval/expert/reviewtodo' }
+                meta: { title: '评审任务详情', activeMenu: '/traffic-project/approval/expert/reviewtodo' }
+            }
+        ]
+    },
+    {
+        path: '/traffic-project/approval/expert/reviewtodo/detail/:taskId([\\w|\\-]+)',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/approval/expert/reviewtodo/detail.vue'),
+                name: 'ApprovalExpertReviewTodoDetailTraffic',
+                meta: { title: '评审任务详情', activeMenu: '/traffic-project/approval/expert/reviewtodo' }
             }
         ]
     },
@@ -114,6 +127,19 @@ export const dynamicRoutes = [
                 component: () => import('@/views/index'),
                 name: 'Index',
                 meta: { title: '首页', icon: 'dashboard', affix: true }
+            }
+        ]
+    },
+    {
+        path: '/traffic-project/approval/approval/board/process/:procInsId',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/approval/management/board/process.vue'),
+                name: 'ApprovalBoardProcess',
+                meta: { title: '项目流转记录', activeMenu: '/traffic-project/approval/approval/board' }
             }
         ]
     },

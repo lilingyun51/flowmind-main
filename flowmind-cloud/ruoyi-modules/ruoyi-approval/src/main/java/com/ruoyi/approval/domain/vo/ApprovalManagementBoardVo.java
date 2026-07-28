@@ -179,6 +179,8 @@ public class ApprovalManagementBoardVo
 
         private String stage;
 
+        private String processInstanceId;
+
         private String currentTaskId;
 
         private String createTime;
@@ -231,6 +233,16 @@ public class ApprovalManagementBoardVo
         public void setStage(String stage)
         {
             this.stage = stage;
+        }
+
+        public String getProcessInstanceId()
+        {
+            return processInstanceId;
+        }
+
+        public void setProcessInstanceId(String processInstanceId)
+        {
+            this.processInstanceId = processInstanceId;
         }
 
         public String getCurrentTaskId()

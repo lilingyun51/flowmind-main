@@ -31,6 +31,8 @@ import java.util.Objects;
 public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
     private static final String TASK_DEF_FEASIBILITY = "expert_feasibility_review";
     private static final String TASK_DEF_DESIGN = "expert_design_review";
+    private static final String STAGE_FEASIBILITY_CORRECTED = "FEASIBILITY_CORRECTED";
+    private static final String STAGE_DESIGN_CORRECTED = "DESIGN_CORRECTED";
     private static final int MAX_TODO_PAGE_SIZE = 1000;
 
     private final IApprovalWorkflowService approvalWorkflowService;
@@ -204,6 +206,7 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
         task.setDueTime("");
         task.setApprovalResult(project.getApprovalResult());
         task.setApprovalComment(project.getApprovalComment());
+        enrichResubmitInfo(task, project);
         return task;
     }
 
@@ -254,6 +257,7 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
         history.setExpertUserName(opinion.getExpertUserName());
         history.setSubmittedTime(formatDate(opinion.getSubmittedTime()));
         history.setCreateTime(formatDate(opinion.getSubmittedTime()));
+        enrichResubmitInfo(history, project);
         return history;
     }
 
@@ -308,6 +312,69 @@ public class ExpertReviewTaskServiceImpl implements IExpertReviewTaskService {
             return ApprovalWorkflowConstants.STAGE_FEASIBILITY;
         }
         return stage;
+    }
+
+    private void enrichResubmitInfo(ExpertReviewTaskVo task, ApprovalProject project) {
+        if (task == null || project == null) {
+            return;
+        }
+        String resubmitStage = resubmitStageOf(project.getStage());
+        List<ApprovalReviewOpinion> returnOpinions = List.of();
+        if (StringUtils.isBlank(resubmitStage)) {
+            String reviewStage = normalizeReviewStage(task.getStage());
+            if (isReviewStage(reviewStage)) {
+                returnOpinions = returnOpinions(project.getProjectId(), reviewStage);
+                if (!returnOpinions.isEmpty()) {
+                    resubmitStage = reviewStage;
+                }
+            }
+            if (StringUtils.isBlank(resubmitStage)) {
+                task.setResubmitFlag(false);
+                task.setReturnOpinions(List.of());
+                return;
+            }
+        } else {
+            returnOpinions = returnOpinions(project.getProjectId(), resubmitStage);
+        }
+
+        task.setResubmitFlag(true);
+        task.setResubmitStage(resubmitStage);
+        task.setResubmitStageName(resubmitStageName(resubmitStage));
+        task.setCorrectionComment(project.getApprovalComment());
+        task.setReturnOpinions(returnOpinions);
+    }
+
+    private List<ApprovalReviewOpinion> returnOpinions(Long projectId, String stage) {
+        List<ApprovalReviewOpinion> opinions = reviewOpinionMapper.selectByProjectId(projectId, stage);
+        if (opinions == null) {
+            return List.of();
+        }
+        List<ApprovalReviewOpinion> returns = new ArrayList<>();
+        for (ApprovalReviewOpinion opinion : opinions) {
+            if (opinion != null && ApprovalWorkflowConstants.RESULT_RETURN.equals(opinion.getOpinionResult())) {
+                returns.add(opinion);
+            }
+        }
+        return returns;
+    }
+
+    private String resubmitStageOf(String projectStage) {
+        if (STAGE_FEASIBILITY_CORRECTED.equals(projectStage)) {
+            return ApprovalWorkflowConstants.STAGE_FEASIBILITY;
+        }
+        if (STAGE_DESIGN_CORRECTED.equals(projectStage)) {
+            return ApprovalWorkflowConstants.STAGE_DESIGN;
+        }
+        return "";
+    }
+
+    private String resubmitStageName(String stage) {
+        return ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage) ? "初设补正" : "可研补正";
+    }
+
+    private boolean isReviewStage(String stage) {
+        return ApprovalWorkflowConstants.STAGE_FEASIBILITY.equals(stage)
+                || ApprovalWorkflowConstants.STAGE_DESIGN.equals(stage);
     }
 
     private String field(Object source, String... names) {

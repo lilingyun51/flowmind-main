@@ -1,5 +1,8 @@
 package com.ruoyi.approval.domain.vo;
 
+import com.ruoyi.approval.domain.ApprovalReviewOpinion;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,6 +31,11 @@ public class ExpertReviewTaskVo
     private String opinionContent;
     private String expertUserName;
     private String submittedTime;
+    private Boolean resubmitFlag = Boolean.FALSE;
+    private String resubmitStage;
+    private String resubmitStageName;
+    private String correctionComment;
+    private List<ApprovalReviewOpinion> returnOpinions = new ArrayList<>();
     private List<MaterialVo> materials;
 
     public String getTaskId()
@@ -238,6 +246,56 @@ public class ExpertReviewTaskVo
     public void setSubmittedTime(String submittedTime)
     {
         this.submittedTime = submittedTime;
+    }
+
+    public Boolean getResubmitFlag()
+    {
+        return resubmitFlag;
+    }
+
+    public void setResubmitFlag(Boolean resubmitFlag)
+    {
+        this.resubmitFlag = Boolean.TRUE.equals(resubmitFlag);
+    }
+
+    public String getResubmitStage()
+    {
+        return resubmitStage;
+    }
+
+    public void setResubmitStage(String resubmitStage)
+    {
+        this.resubmitStage = resubmitStage;
+    }
+
+    public String getResubmitStageName()
+    {
+        return resubmitStageName;
+    }
+
+    public void setResubmitStageName(String resubmitStageName)
+    {
+        this.resubmitStageName = resubmitStageName;
+    }
+
+    public String getCorrectionComment()
+    {
+        return correctionComment;
+    }
+
+    public void setCorrectionComment(String correctionComment)
+    {
+        this.correctionComment = correctionComment;
+    }
+
+    public List<ApprovalReviewOpinion> getReturnOpinions()
+    {
+        return returnOpinions;
+    }
+
+    public void setReturnOpinions(List<ApprovalReviewOpinion> returnOpinions)
+    {
+        this.returnOpinions = returnOpinions == null ? new ArrayList<>() : returnOpinions;
     }
 
     public List<MaterialVo> getMaterials()

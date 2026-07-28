@@ -22,7 +22,7 @@ public interface IConstructionProjectService {
 
     List<ApprovalProjectMaterial> selectProjectMaterials(Long projectId, Long userId, Long deptId);
 
-    int addProjectMaterial(Long projectId, ApprovalProjectMaterial material, String username);
+    int addProjectMaterial(Long projectId, ApprovalProjectMaterial material, String username, Long userId, Long deptId);
 
     List<ConstructionDocumentVo> selectConstructionDocuments(ConstructionDocumentQueryBo queryBo, Long userId, Long deptId);
 }

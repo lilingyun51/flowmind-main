@@ -28,6 +28,8 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
     private static final String STATUS_DESIGN_RETURNED = "DESIGN_RETURNED";
     private static final String STAGE_APPLY = "APPLY";
     private static final String DEL_FLAG_NORMAL = "0";
+    private static final String MATERIAL_TYPE_PROPOSAL = "PROPOSAL";
+    private static final String MATERIAL_TYPE_FEASIBILITY_REPORT = "FEASIBILITY_REPORT";
 
     private final ApprovalProjectMapper projectMapper;
     private final ApprovalProjectMaterialMapper materialMapper;
@@ -87,6 +89,7 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
     public ApprovalWorkflowStartVo submitProject(Long projectId, ApprovalSubmitProjectBo bo, Long userId, String username, Long deptId) {
         ApprovalProject project = requireOwnedEditableProject(projectId, userId, deptId);
         requireSubmittableStatus(project);
+        requireRequiredApplicationMaterial(projectId);
 
         if (STATUS_DRAFT.equals(project.getStatus())) {
             return approvalWorkflowService.submitProject(projectId, bo == null ? new ApprovalSubmitProjectBo() : bo);
@@ -118,13 +121,17 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
     }
 
     @Override
-    public int addProjectMaterial(Long projectId, ApprovalProjectMaterial material, String username) {
+    public int addProjectMaterial(Long projectId, ApprovalProjectMaterial material, String username, Long userId, Long deptId) {
+        requireOwnedProject(projectId, userId, deptId);
         material.setProjectId(projectId);
         if (material.getVersionNo() == null) {
             material.setVersionNo(1);
         }
         if (material.getFileSize() == null) {
             material.setFileSize(0L);
+        }
+        if (StringUtils.isBlank(material.getMaterialName())) {
+            material.setMaterialName(material.getFileName());
         }
         if (StringUtils.isBlank(material.getStage())) {
             material.setStage(STAGE_APPLY);
@@ -148,6 +155,11 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
     }
 
     private ApprovalProject requireOwnedEditableProject(Long projectId, Long userId, Long deptId) {
+        ApprovalProject project = requireOwnedProject(projectId, userId, deptId);
+        return project;
+    }
+
+    private ApprovalProject requireOwnedProject(Long projectId, Long userId, Long deptId) {
         if (projectId == null) {
             throw new ServiceException("项目ID不能为空");
         }
@@ -171,6 +183,22 @@ public class ConstructionProjectServiceImpl implements IConstructionProjectServi
         if (!STATUS_DRAFT.equals(project.getStatus()) && StringUtils.isBlank(project.getCurrentTaskId())) {
             throw new ServiceException("退回项目缺少当前补正任务，不能再次提交");
         }
+    }
+
+    private void requireRequiredApplicationMaterial(Long projectId) {
+        List<ApprovalProjectMaterial> materials = materialMapper.selectMaterialsByProjectId(projectId);
+        boolean hasRequiredMaterial = materials != null && materials.stream().anyMatch(this::isRequiredApplicationMaterial);
+        if (!hasRequiredMaterial) {
+            throw new ServiceException("提交申报前请至少上传项目建议书或可研报告");
+        }
+    }
+
+    private boolean isRequiredApplicationMaterial(ApprovalProjectMaterial material) {
+        if (material == null) {
+            return false;
+        }
+        return MATERIAL_TYPE_PROPOSAL.equals(material.getMaterialType())
+                || MATERIAL_TYPE_FEASIBILITY_REPORT.equals(material.getMaterialType());
     }
 
     private boolean isEditableStatus(String status) {

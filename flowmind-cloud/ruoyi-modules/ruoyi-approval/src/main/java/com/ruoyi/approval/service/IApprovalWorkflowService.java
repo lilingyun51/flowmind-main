@@ -2,6 +2,7 @@ package com.ruoyi.approval.service;
 
 import com.ruoyi.approval.domain.bo.*;
 import com.ruoyi.approval.domain.ApprovalReviewOpinion;
+import com.ruoyi.approval.domain.vo.ManagementProjectDetailVo;
 import com.ruoyi.approval.domain.vo.ApprovalWorkflowStartVo;
 import com.ruoyi.common.core.web.page.TableDataInfo;
 
@@ -25,6 +26,8 @@ public interface IApprovalWorkflowService {
     void submitDecision(Long projectId, ApprovalDecisionBo bo);
 
     List<ApprovalReviewOpinion> selectProjectOpinions(Long projectId, String stage);
+
+    ManagementProjectDetailVo selectManagementProjectDetail(Long projectId);
 
     void claimTask(String taskId);
 
